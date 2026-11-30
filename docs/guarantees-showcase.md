@@ -2,7 +2,7 @@
 
 保証駆動開発（GDD）では、何が壊れてはいけないか（保証）を人が先に承認し、それを固定するテストと実装はエージェントが書く。承認した保証は各リポの保証台帳 `docs/guarantees/` に、裏付けるテストと一緒に積み上がる。考え方は [Zenn: 保証駆動開発](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development) と [README の GDD の段落](../README.md#1-守る約束を先に書く) にある。この一覧は `.github/scripts/guarantees-showcase.sh` が週1回書き出すもので、手で直さない。
 
-最終更新: 2026-11-19
+最終更新: 2026-11-25
 
 | リポ | 保証 | 対象ファイル |
 |---|---:|---:|
@@ -17,5 +17,5 @@
 | [training-scheduler](https://github.com/yktsnet/training-scheduler/tree/main/docs/guarantees) | 59 | 7 |
 | [tg-dev-digest](https://github.com/yktsnet/tg-dev-digest/tree/main/docs/guarantees) | 37 | 5 |
 | [cat-feed-tracker](https://github.com/yktsnet/cat-feed-tracker/tree/main/docs/guarantees) | 26 | 5 |
-| [portfolio-astro](https://github.com/yktsnet/portfolio-astro/tree/main/docs/guarantees) | 16 | 2 |
-| **合計（12 リポ）** | **1307** | **94** |
+| [portfolio-astro](https://github.com/yktsnet/portfolio-astro/tree/main/docs/guarantees) | 18 | 2 |
+| **合計（12 リポ）** | **1309** | **94** |
