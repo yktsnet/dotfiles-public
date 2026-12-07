@@ -1,6 +1,7 @@
 ---
 name: mvp-docs
 description: PLAN.md と JUDGE.md を対で作り、実装中に育てる。新規実装を「こういうのを考えている」と対話で始めるとき、既存リポの整理・改修を計画するとき、および実装中に設計判断を下した直後に使う。2文書の目的・作成タイミング・記録する判断の粒度（増やしすぎない基準）とテンプレを持つ。README へ昇華する側は repo-ship の readme 段。
+disable-model-invocation: true
 ---
 
 # mvp-docs

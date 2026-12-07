@@ -2,6 +2,10 @@
 name: sops-secrets
 description: sops / age による secret の暗号化・復号・追加・再暗号化の運用手順。secret を暗号化する・inject する・`secrets/` 配下を触る・`.sops.yaml` や `devices/secrets.nix` を変更する・新デバイスの鍵を登録するとき、および sops 関連エラー（cannot parse dotenv / unexpected end of JSON input 等）の対処時に必ず使用する。
 allowed-tools: Bash(python3 ~/.claude/skills/sops-secrets/scripts/inject.py *)
+paths:
+  - "secrets/**"
+  - "**/.sops.yaml"
+  - "**/secrets.nix"
 ---
 
 # sops-secrets

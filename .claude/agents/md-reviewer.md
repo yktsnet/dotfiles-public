@@ -1,6 +1,6 @@
 ---
 name: md-reviewer
-description: Markdown 文書の組み立て（目的・記録との区別・重複・リンク・入口）を規範に照らして点検し、指摘だけを返す。直さない。新しい .md を作ったか、見出しを足した・消した・動かしたときに、コミットの前に書き手のセッションが jp-proofreader と並べて呼ぶ。文の表現は jp-proofreader が見る。
+description: Markdown 文書の組み立て（目的・記録との区別・重複・リンク・入口）を規範に照らして点検し、指摘だけを返す。直さない。外に出す文書（README・記事・社外資料）や点検を頼まれたときに、書き手のセッションが jp-proofreader と並べて呼ぶ。文の表現は jp-proofreader が見る。
 # Edit・Write を持たせないのは、組み立ての直しは意図を変えるので、直すかどうかを書き手に残すため。
 # Grep・Glob を持たせるのは、重複とリンクの判断にほかの文書を読む必要があるため
 tools: Read, Grep, Glob

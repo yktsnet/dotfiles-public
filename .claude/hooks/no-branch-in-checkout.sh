@@ -7,7 +7,7 @@
 # 判定はコマンド位置で行う。引用符の中身と heredoc の本文は文字列でありコマンドではない。
 set -u
 
-input=$(</dev/stdin)
+input=$(cat)
 
 # 元のチェックアウトかどうかは git-dir と git-common-dir が同じかで見る。worktree では
 # git-dir が .git/worktrees/<名前> になり common-dir と分かれる。判定ディレクトリは入力の cwd
