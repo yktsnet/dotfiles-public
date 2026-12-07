@@ -11,7 +11,7 @@
 # 割り出せないコマンド（変数で組んだパスなど）は素通りする。網羅ではなく、横断でふだん打つ形を拾う層である。
 set -u
 
-input=$(</dev/stdin)
+input=$(cat)
 
 printf '%s' "$input" | python3 -c '
 import fnmatch, glob, json, os, re, shlex, subprocess, sys

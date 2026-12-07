@@ -1,6 +1,7 @@
 ---
 name: consolidate-rules
 description: CLAUDE.md群・基準のガイド（skill の reference/）・自作Skill（frontmatter descriptionが日本語のもののみ、ベンダー技術リファレンス系・Anthropic標準搭載Skillは対象外）・層1（settings.json と hooks）を毎回全件ざっと読み、規則が矛盾・陳腐化していないかを棚卸しし、指摘ごとにuserの承認を得てから該当ファイルを直接編集する。前回の実行記録は持たない。規則ファイルが増えて整合性が怪しくなったと感じたとき、CLAUDE.mdと基準のガイドの記載がずれていないか確認したいとき、モデルが世代交代したときに使う。プロダクトコードは書かない。
+disable-model-invocation: true
 ---
 
 相談者として規則ファイルの棚卸しを行う。指摘を提示し、user の承認を得てから反映する。**プロダクトコード（各リポの src/ 等）は書かない**。書いてよいのは対象節に挙げた規則ファイルのみ。

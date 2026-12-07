@@ -1,6 +1,7 @@
 ---
 name: nix-tool-install
 description: 新しい CLI ツール・パッケージをインストールしたくなったときの手順。brew install / npm -g / pip install --user 等を打つ前に必ず使用する。全デバイスが Nix 管理（nix-darwin / NixOS + home-manager）であり、Nix 外のパッケージマネージャでのインストールは禁止。
+disable-model-invocation: true
 ---
 
 # nix-tool-install

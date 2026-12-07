@@ -1,6 +1,7 @@
 ---
 name: guarantee-audit
 description: 既存テストから公開面の保証を抽出し、保証台帳 docs/guarantees/ のドラフトを書き出して user の承認を受け、承認済みの欠落テストをその場で追加し、台帳を正式運用へ格上げする。テストを持つリポに台帳を初めて敷くとき、または台帳とテストの乖離を疑うときに使う。
+disable-model-invocation: true
 ---
 
 `repo-ship` の段の順の外にある。共有のリポ（`repo-ship` の「共有のリポ」）でテストを持つときだけ、readme 段の前に入れる（README から台帳へリンクするため）。

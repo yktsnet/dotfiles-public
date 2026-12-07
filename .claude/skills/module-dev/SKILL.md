@@ -1,6 +1,7 @@
 ---
 name: module-dev
 description: OSS モジュール型リポ（ポートフォリオ兼実用）の設計標準。新しいモジュールリポを始めるとき、既存リポにモジュールを追加するとき、配布形態（レジストリ / clone）やデモ方式を決めるときに使用する。
+disable-model-invocation: true
 ---
 
 # module-dev
