@@ -380,7 +380,7 @@ _aiagent_builder() {
   local git_root="$1" wt_dir="$2" branch_name="$3" rel="$4"
 
   local -a issues_dirs=(${(f)"$(_aiagent_get_issues_dirs "$git_root")"})
-  local -a claude_args=(--model claude-sonnet-5-5 --effort high --permission-mode auto)
+  local -a claude_args=(--model sonnet --effort high --permission-mode auto)
   # スコープ外の draft は main 側の issues/ に置く（main では untracked が前提）。worktree の外なので許可を足す
   local d
   for d in "${issues_dirs[@]}"; do

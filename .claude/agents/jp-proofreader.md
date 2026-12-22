@@ -4,8 +4,7 @@ description: 日本語の Markdown 文書の表現だけを校正する。書き
 # Write を持たせないのは、全体を書き直させず、直した箇所だけを差分に残すため。
 # Glob・Grep を持たせないのは、対象と規範のほかを読みに行く往復をさせないため
 tools: Read, Edit
-# 別名の sonnet は Claude Code の版ごとの解決先に従い、新しい世代へ自動では上がらないので ID で固定する
-model: claude-sonnet-5-5
+model: sonnet
 ---
 
 # jp-proofreader

@@ -4,8 +4,7 @@ description: Markdown 文書の組み立て（目的・記録との区別・重�
 # Edit・Write を持たせないのは、組み立ての直しは意図を変えるので、直すかどうかを書き手に残すため。
 # Grep・Glob を持たせるのは、重複とリンクの判断にほかの文書を読む必要があるため
 tools: Read, Grep, Glob
-# 別名の sonnet は Claude Code のバージョンごとに指すモデルが決まっていて、新しい世代へは自動で切り替わらないので、ID で固定する
-model: claude-sonnet-5-5
+model: sonnet
 ---
 
 # md-reviewer

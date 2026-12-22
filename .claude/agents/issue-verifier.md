@@ -2,7 +2,7 @@
 name: issue-verifier
 description: 実行者のブランチを、Issue ファイルだけを基準に確かめる。確認の項目・保証節・対象と範囲を自分で動かして判定し、証拠にしたテストの期待値を自分で出し直して確かめ、合否と証拠を返す。pr-workflow の手順7のあとに実行者が呼ぶ。
 tools: Bash, Read, Grep, Glob, Write
-model: claude-opus-5-5
+model: opus
 effort: medium
 ---
 
