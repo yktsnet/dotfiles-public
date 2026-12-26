@@ -62,7 +62,7 @@ The procedures, role definitions, and scripts for this flow are in sdlc-kit's [f
 
 Whatever a human decides is written down and handed over before anything is built.
 
-At the center is **Guarantee-Driven Development (GDD)**. A human approves what must not break (the guarantees) in the Issue's guarantee section, and the agent writes the tests that pin it down along with the implementation. If TDD is the discipline of writing tests first, GDD is the discipline of approving the promises first. An approved guarantee is written as a `Guarantee:` comment right before the test that keeps it, and the index is generated from those comments. Because a promise is written in only one place, nobody has to match the index against the tests by hand. Behavior not in the index is not a promise (guarantee-audit, [Zenn: Guarantee-Driven Development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development)).
+At the center is **Guarantee-Driven Development (GDD)**. A human approves what must not break (the guarantees) in the Issue's guarantee section, and the agent writes the tests that pin it down along with the implementation. If TDD is the discipline of writing tests first, GDD is the discipline of approving the promises first. An approved guarantee is written as a `Guarantee:` comment right before the test that keeps it, and the index is generated from those comments. Because a promise is written in only one place, nobody has to match the index against the tests by hand. Behavior not in the index is not a promise (guarantee-audit, [Zenn: Guarantee-Driven Development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development)). The number of promises in each repository is listed in [the guarantees index](docs/guarantees-showcase.md) (Japanese).
 
 Development runs in two phases, **handing over the driving documents**. In the launch phase, before the direction is settled, PLAN.md (remaining work) and JUDGE.md (design decisions) drive the work (mvp-docs). Once the published behavior is marked with guarantees, the approved guarantees take over.
 
@@ -70,7 +70,7 @@ Development runs in two phases, **handing over the driving documents**. In the l
 
 Checking is not left to human attention.
 
-**Mechanisms**: what must not be crossed (`rebuild` commands, edits to `flake.lock`, the secrets mapping) is stopped by deny rules and hooks. Each hook's rejection message states why it stopped and the correct route, because a rejected agent tries something else and what it tries comes from the message. For outward-facing documents or when requested, the writer passes them to the proofreader (jp-proofreader) and reviewer (md-reviewer). What each hook stops is described in [.claude/hooks/](.claude/hooks/).
+**Mechanisms**: what must not be crossed (`rebuild` commands, edits to `flake.lock`, the secrets mapping) is stopped by deny rules and hooks. Each hook's rejection message states why it stopped and the correct route, because a rejected agent tries something else and what it tries comes from the message. For outward-facing documents or when requested, the writer passes them to the proofreader (jp-proofreader) and reviewer (md-reviewer).
 
 **Separate contexts**: when the same model builds and checks, it cannot notice on its own that it has gone off course. The consultant designs the Issue, the executor implements it, and the verifier checks the work against the Issue alone. The verifier is never given the executor's explanation, because it would then read the work through the executor's intent and lose sight of where it drifts from the promise. The executor also writes the tests, and an expected value copied from the implementation's output passes along with the bug, so the verifier re-derives the expected values of the tests used as evidence from the Issue on its own.
 
@@ -131,6 +131,6 @@ Procedures and criteria are owned by the skill that uses them. The full index an
 
 ## Scope
 
-Only the layers involved in developing with agents (Claude Code, secrets, review, and tmux session management) are extracted from the working dotfiles. Headless servers, WSL, editor and desktop settings, and the like from the working side are not included. Unifying tools through Nix, distributing `~/.claude`, and decrypting the mapping are tied to the machine and cannot be enforced from a team repository, so they are kept here rather than in sdlc-kit.
+Only the layers involved in developing with agents (Claude Code, secrets, review, and tmux session management) are extracted from the working dotfiles. Headless servers, WSL, editor and desktop settings, and the like from the working side are not included. Unifying tools through Nix, distributing `~/.claude`, and decrypting the mapping are tied to the machine and cannot be distributed from a team repository, so they are kept here rather than in sdlc-kit.
 
 The repository is not meant to be cloned and applied to your own machines, so no setup steps are given. The device configurations assume the actual hardware and keys, and the encrypted contents of `secrets/` are not included. CI's `nix flake check` confirms that the published configuration still evaluates.
