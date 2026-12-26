@@ -1,124 +1,124 @@
-# scaffold：足場を整える
+# scaffold: set up the scaffolding
 
-リポの足場の基準と手順を持つ。設計意図は3点。**衛生ラインは全リポ一律、足場は共有のリポにだけ足す**（軽いリポでも最低ラインは満たす。ユーザー設定で足りるものをリポに重ねない）。**禁止は設定に書き、指示ファイルは短く保つ**。**検証手段を Agent に与え、PR 前に自己確認させる**。
+This holds the criteria and procedure for a repo's scaffolding. The design intent is three points. **The hygiene line is uniform across all repos; scaffolding is added only to shared repos** (even light repos meet the minimum line. Do not layer onto a repo what user settings suffice for). **Write prohibitions in settings and keep instruction files short**. **Give the Agent a means of verification and have it self-check before a PR**.
 
-CI/CD の基準は `cicd.md`（`readme.md` の Deploy 節も読む）。Issue まわりの運用は `local-issue` Skill、README の中身は readme 段（`readme.md`）、図は `mermaid-diagram` Skill の管轄で、この段では触らない。
+The CI/CD criteria are in `cicd.md` (also read the Deploy section of `readme.md`). Operation around Issues is the domain of the `local-issue` Skill, README content of the readme stage (`readme.md`), and diagrams of the `mermaid-diagram` Skill; do not touch them at this stage.
 
-動くソースコードがあるリポに対して実行する。新規リポでも、最初のコードができてから組成する。コードが無い段階では類型も検証手段も読み取れない。
+Run it on a repo with working source code. Even for a new repo, compose it after the first code exists. At a stage without code, neither category nor verification method can be read.
 
-## 1. 文脈を確定する
+## 1. Settle the context
 
-既存のソースコードと設定から読み取る。**読み取れない項目は推測で埋めず、必ず user に質問する。** 引数は使わない。
+Read from existing source code and settings. **For items that cannot be read, do not fill them by guessing; always ask the user.** Do not use arguments.
 
-| 項目 | 取りうる値 | 影響先 |
+| Item | Possible values | Affects |
 |---|---|---|
-| 類型 | 設定 / ロジック / Web / ツール | deny・allow、検証手段、CI |
-| 公開 | Public / Private | LICENSE、CI の要否 |
-| 共有 | 共有 / 持ち主だけ | settings.json・pr-workflow・dependabot・ruleset・保証台帳の要否 |
-| スタック | 例: Go+Vue / Python+React / Astro / Nix | コマンド・conventions・CI ステップ |
-| 検証手段 | 例: `make test` / `nix flake check` | CLAUDE.md・CI |
+| Category | Config / Logic / Web / Tool | deny/allow, verification method, CI |
+| Visibility | Public / Private | LICENSE, need for CI |
+| Sharing | Shared / owner-only | Need for settings.json, pr-workflow, dependabot, ruleset, guarantee ledger |
+| Stack | e.g. Go+Vue / Python+React / Astro / Nix | Commands, conventions, CI steps |
+| Verification method | e.g. `make test` / `nix flake check` | CLAUDE.md, CI |
 
-共有かどうかの判定は `../SKILL.md` の「共有のリポ」に従う。
+Whether it is shared follows 「Shared repos」 in `../SKILL.md`.
 
-類型ごとの検証手段。test とは限らず、「自分の変更が壊れていない」と確かめる経路を1つ以上持てばよい。
+Verification methods by category. Not necessarily tests; it is enough to have at least one path to confirm "my change is not broken".
 
-| 類型 | 検証手段 |
+| Category | Verification method |
 |---|---|
-| 設定（IaC・dotfiles） | 構文チェック（`flake check`・`zsh -n`・`py_compile` 等） |
-| ロジック（バッチ・常駐・解析） | 構文チェック ＋ import・caller 確認。可能ならドライラン。test があれば実行 |
-| Web（API・サイト） | 型チェック ＋ test |
-| ツール（自動化・Agent 駆動） | 構文チェック。副作用コマンドを強く絞る |
+| Config (IaC, dotfiles) | Syntax check (`flake check`, `zsh -n`, `py_compile`, etc.) |
+| Logic (batch, resident, analysis) | Syntax check + import/caller check. Dry run if possible. Run tests if any |
+| Web (API, site) | Type check + test |
+| Tool (automation, Agent-driven) | Syntax check. Strongly restrict commands with side effects |
 
-検証手段は**追加インストールなしに走るもの**を選ぶ。グローバル導入（`pip install`・`npm install -g` 等）はしない。標準にないツールは `nix-shell -p {pkg} --run "..."` で取り込む。Agent 側で完結しない確認（デプロイ・ブラウザ・本番動作）は PR の `## 検証手順` に書いて user に委ねる。
+Choose verification methods that **run without additional installation**. No global installs (`pip install`, `npm install -g`, etc.). Bring in non-standard tools with `nix-shell -p {pkg} --run "..."`. Leave checks not completed on the Agent side (deploy, browser, production behavior) to the user by writing them under `## 検証手順` in the PR.
 
-## 2. 層を敷く
+## 2. Lay the layers
 
-| 層 | 内容 | 適用 |
+| Layer | Content | Applies to |
 |---|---|---|
-| 層1 事故防止 | `.claude/settings.json` の deny ＋ attribution（行為の判定が要るものは PreToolUse フック） | 共有のリポ |
-| 層2 運用基盤 | CLAUDE.md / context/ ＋ 検証手段 | Agent を走らせる全リポ |
-| 層3 公開検証 | CI（`cicd.md`） | Public または自動デプロイあり |
+| Layer 1 accident prevention | `.claude/settings.json` deny + attribution (PreToolUse hooks for those needing judgment of actions) | Shared repos |
+| Layer 2 operating base | CLAUDE.md / context/ + verification method | All repos where an Agent runs |
+| Layer 3 public verification | CI (`cicd.md`) | Public or with auto-deploy |
 
-### 層1: settings.json
+### Layer 1: settings.json
 
-`.claude/settings.json` をチェックインする（`.local.json` は gitignore される個人上書き用）。雛形は `settings-json-{type}.json`。
+Check in `.claude/settings.json` (`.local.json` is for gitignored personal overrides). The templates are `settings-json-{type}.json`.
 
-- **deny（共通）**: `git push --force *` と `git push -f *` だけを塞ぐ。`git push origin main` 自体は塞がない。実行者は main に push せず、マージもしない分業が `pr-workflow` で既に決まっており、同じ禁止を二重に敷かない
-- **deny（類型別に追加）**: 設定＝適用コマンド（`*-rebuild *` 等）・シークレット読み書き・ロックファイル編集／ロジック＝本番起動・外部副作用（実発注・実送信・実課金）／Web＝デプロイ CLI（`wrangler` 等）／ツール＝役割に応じた副作用コマンド。デプロイ経路は Agent に握らせない（リモートへ配る構成が残るリポでは `ssh`・`rsync` も）
-- **allow（共通）**: `Bash(git *)`・`Bash(gh pr *)`。push 系は deny が優先するので両立する。リポ外（機密辞書等）を読ませるなら `permissions.additionalDirectories` に足す
-- **allow（類型別）**: 設定＝パーサ・構文チェック系／ロジック＝言語ランタイム（本番コマンドは deny で個別遮断）／Web＝`npm run *`・test ランナー・ビルド CLI
-- **attribution**: `{ "commit": "", "pr": "" }`。Agent は道具であり共著者ではない
+- **deny (common)**: block only `git push --force *` and `git push -f *`. Do not block `git push origin main` itself. The division that the implementer (実行者) neither pushes to main nor merges is already set in `pr-workflow`, so do not lay the same prohibition twice
+- **deny (added per category)**: Config = apply commands (`*-rebuild *`, etc.), secret reads/writes, lock file edits / Logic = production startup, external side effects (real orders, real sends, real billing) / Web = deploy CLIs (`wrangler`, etc.) / Tool = side-effect commands according to role. Do not let the Agent hold the deploy path (`ssh` and `rsync` too for repos where a setup distributing to remotes remains)
+- **allow (common)**: `Bash(git *)`, `Bash(gh pr *)`. deny takes priority for push, so they coexist. To have things outside the repo read (secret dictionaries, etc.), add to `permissions.additionalDirectories`
+- **allow (per category)**: Config = parsers and syntax checks / Logic = language runtimes (block production commands individually by deny) / Web = `npm run *`, test runners, build CLIs
+- **attribution**: `{ "commit": "", "pr": "" }`. The Agent is a tool, not a co-author
 
-deny は文字列の前方一致しか見ない。禁止したい対象が文字列ではなく行為なら PreToolUse フックで判定する（書き方は本リポの `.claude/hooks/README.md`）。
+deny only looks at string prefixes. If what you want to prohibit is an action rather than a string, judge it with a PreToolUse hook (how to write one is in this repo's `.claude/hooks/README.md`).
 
-型のある言語を持つリポでは LSP プラグインを入れる（`claude plugin install {lang}-lsp@claude-plugins-official`。言語サーバ本体は Nix 側に用意する）。文字列検索より前でシンボルに絞り込めるので、リポが大きいほどコンテキストが節約される。Nix・zsh には利得が薄い。
+In repos with typed languages, add the LSP plugin (`claude plugin install {lang}-lsp@claude-plugins-official`; provide the language server itself on the Nix side). It can narrow down by symbol before string search, so the larger the repo, the more context is saved. The gain is small for Nix and zsh.
 
-### 層2: CLAUDE.md と context/
+### Layer 2: CLAUDE.md and context/
 
-実コードを読んで書く。雛形は無い。
+Write by reading the actual code. There is no template.
 
-| 成果物 | 書くべき内容 |
+| Deliverable | What to write |
 |---|---|
-| `CLAUDE.md` | `context/` に置いたファイルの `@` import、実際に動くコマンド（setup / dev / build / 検証）、アーキテクチャの要点、検証手段。200行以下 |
-| `context/conventions.md` | 実コードから読み取った命名規則・コード規約。汎用ルール（「PEP8 準拠」等）の羅列ではなく**このリポ固有の判断** |
-| `context/structure.md` | **実在するファイル**のディレクトリ構成・データフロー・レイヤー構成 |
-| `context/domain.md` | このリポの世界に何が存在するか。エンティティ・処理段・情報ソースの**名前と境界**（何を乗せてよく、何を乗せてはいけないか）。`PLAN.md` があればその概念定義を移設する。概念が実質1つなら作らない |
+| `CLAUDE.md` | `@` imports of the files put in `context/`, commands that actually work (setup / dev / build / verification), architecture essentials, verification method. 200 lines or fewer |
+| `context/conventions.md` | Naming rules and code conventions read from the actual code. Not a listing of generic rules ("follow PEP8", etc.) but **judgments specific to this repo** |
+| `context/structure.md` | Directory structure, data flow, and layering of **files that actually exist** |
+| `context/domain.md` | What exists in this repo's world. **Names and boundaries** of entities, processing stages, and information sources (what may be put on what, and what may not). If there is a `PLAN.md`, move its concept definitions. Do not create it if there is effectively only one concept |
 
-CLAUDE.md に**書かないもの**: 禁止・強制（→ deny）、attribution（→ settings.json）、長大な仕様、秘密情報（→ `secrets-agents/` を参照する指示だけを書く）。
+**What not to write** in CLAUDE.md: prohibitions and enforcement (→ deny), attribution (→ settings.json), lengthy specifications, secret information (→ write only the instruction to refer to `secrets-agents/`).
 
-`context/` の各ファイルは置き場が無いときにだけ作る。
+Create each file in `context/` only when there is nowhere else for it.
 
-- README がファイル単位の構成を説明しているリポ（外向けの読者がいない内部のリポ）では `structure.md` を作らない。CLAUDE.md から README を指す。構成の説明を2か所に持つと片方だけが直されて食い違う
-- `context/` に入るのが1ファイルだけになるなら、ディレクトリを作らずに CLAUDE.md に直接書く
-- `context/` に置いたファイルは CLAUDE.md から `@` で読み込む。読み込まれないファイルは誰にも直されずに古くなる
+- In a repo whose README explains the structure file by file (an internal repo with no external readers), do not create `structure.md`. Point to the README from CLAUDE.md. Holding the structure explanation in two places means only one gets fixed and they diverge
+- If only one file would go in `context/`, do not create the directory; write directly in CLAUDE.md
+- Load files put in `context/` from CLAUDE.md with `@`. A file not loaded gets old without anyone fixing it
 
-`domain.md` は構造ではなく**区別**を書く。`structure.md` が「どう流れるか」なら、`domain.md` は「なぜ A と B を別のものとして扱うか」。
+`domain.md` writes not structure but **distinctions**. If `structure.md` is "how it flows", `domain.md` is "why A and B are treated as different things".
 
-`.claude/`・`CLAUDE.md`・`context/`・`issues/` は公開リポでも追跡対象（無視は `.claude/settings.local.json` のみ）。
+`.claude/`, `CLAUDE.md`, `context/`, and `issues/` are tracked even in public repos (only `.claude/settings.local.json` is ignored).
 
-## 3. ファイル衛生を整える
+## 3. Tidy file hygiene
 
-- **0 バイト／プレースホルダだけのファイルを残さない。** 例外は、ディレクトリの存在自体が構成の一部であるときの `.gitkeep` のみ
-- **成果物を追跡しない。** ビルドバイナリ・`dist/`・`*.db`・`node_modules/`・`.env`。原本（設定の JSON 等）は追跡し、そこから生成される DB・ビルド資産は無視する
-- **LICENSE を置く（Public）。** 無いと法的に全権留保になる。`Copyright` の年と owner まで確かめる
-- **`.gitignore` はそのスタックに要る行だけ。** 他スタックの boilerplate を残さない。重複行を残さない。OS ファイル・依存・ビルド成果物・ローカル DB・`.env` はカバーする。既存の `.gitignore` は上書きせず、`gitignore-base.txt` の共通行が不足していれば足す
-- **`.env` は無視し、`.env.example`（キーのみ）を置く。** ホスト側の本番 `.env` はリポの管轄外（`cicd.md`）
-- **地の文に固有接続情報を直書きしない。** `secrets-agents/` の `<PLACEHOLDER>` を使う
+- **Leave no 0-byte or placeholder-only files.** The only exception is `.gitkeep` when the directory's existence itself is part of the structure
+- **Do not track build outputs.** Build binaries, `dist/`, `*.db`, `node_modules/`, `.env`. Track originals (config JSON, etc.) and ignore DBs and build assets generated from them
+- **Put a LICENSE (Public).** Without it, all rights are legally reserved. Verify down to the `Copyright` year and owner
+- **`.gitignore` has only the lines that stack needs.** Leave no boilerplate from other stacks. Leave no duplicate lines. Cover OS files, dependencies, build outputs, local DBs, and `.env`. Do not overwrite an existing `.gitignore`; add the common lines of `gitignore-base.txt` if missing
+- **Ignore `.env` and put `.env.example` (keys only).** The production `.env` on the host side is outside the repo's scope (`cicd.md`)
+- **Do not write specific connection information directly in prose.** Use the `<PLACEHOLDER>`s of `secrets-agents/`
 
-## 4. 雛形から生成する
+## 4. Generate from templates
 
-雛形の `<!-- FILL: 説明 -->` の箇所だけを埋め、それ以外は一字一句変えない（FILL コメント自体は出力から消す）。
+Fill only the `<!-- FILL: description -->` spots of the template and change nothing else by a single character (remove the FILL comment itself from the output).
 
-| 雛形（このディレクトリ） | 出力先 |
+| Template (this directory) | Output |
 |---|---|
-| `settings-json-{type}.json` | `.claude/settings.json`（JSON はコメント不可。allow にスタック固有の行を足し、deny・attribution は変えない） |
+| `settings-json-{type}.json` | `.claude/settings.json` (JSON cannot have comments. Add stack-specific lines to allow; do not change deny or attribution) |
 | `gitignore-base.txt` | `.gitignore` |
-| `license-mit.txt` | `LICENSE`（Public のみ） |
-| `dependabot-base.yml` | `.github/dependabot.yml`（共有かつ CI 有のリポのみ） |
-| `dependabot-auto-merge.yml` | `.github/workflows/dependabot-auto-merge.yml`（同上。運用は `cicd.md` §6） |
+| `license-mit.txt` | `LICENSE` (Public only) |
+| `dependabot-base.yml` | `.github/dependabot.yml` (only shared repos with CI) |
+| `dependabot-auto-merge.yml` | `.github/workflows/dependabot-auto-merge.yml` (same. Operation is `cicd.md` §6) |
 
-共有のリポでは `.claude/skills/pr-workflow/SKILL.md` に、正本（本リポの `.claude/skills/pr-workflow/SKILL.md`。稼働環境では home-manager が `~/.claude/skills/` へ配置したもの）をそのまま `cp` する（FILL を持たず、検証手段はリポの CLAUDE.md に委ねる設計）。`issues/done/.gitkeep` も作る。持ち主だけのリポでは作業の進め方を CLAUDE.md に数行で書けば足りる。
+In shared repos, `cp` the canonical file (this repo's `.claude/skills/pr-workflow/SKILL.md`; in a running environment, the one home-manager placed in `~/.claude/skills/`) as is to `.claude/skills/pr-workflow/SKILL.md` (it has no FILL and is designed to delegate the verification method to the repo's CLAUDE.md). Also create `issues/done/.gitkeep`. In owner-only repos, writing how to work in a few lines in CLAUDE.md is enough.
 
-## 5. 決定的チェック
+## 5. Deterministic checks
 
-生成・修正後、機械確認して結果を表で報告する。push / 公開前の点検もこの表で行う。
-
-```
-[ ] LICENSE 有・年/owner が正しい（Public）
-[ ] 0バイト/プレースホルダのみのファイルなし（.gitkeep/__init__.py 等の慣用は除外）
-[ ] 追跡済みに成果物（bin/dist/db/node_modules/.env）なし（git ls-files）
-[ ] .gitignore に無関係スタックの残骸・重複行なし
-[ ] .env 非追跡 ＋ .env.example 有（.env 使用時）
-[ ] CLAUDE.md 有・非空。context/ があれば各ファイルが CLAUDE.md から @ で読み込まれている
-[ ] README の H1 直下にコアメッセージ1文がある（型は readme.md §3）。無ければ種別を判定（同 §1）して1文を書く。それ以上のセクションは書かない（肉付けは publish 前に readme 段が行う）
-[ ] CI 有（Public / 自動デプロイ時）
-[ ] 地の文・コミット・PR にシークレット直書きなし
-```
-
-共有のリポでは次も確かめる。
+After generating or fixing, check mechanically and report the results in a table. Use this table for inspection before push / publishing too.
 
 ```
-[ ] .claude/settings.json 有（JSON 妥当・deny に push --force/-f、attribution 空）
-[ ] skills/pr-workflow/SKILL.md 有・非空
-[ ] CI 有なら dependabot.yml（grouping＋レジストリ系と github-actions の cooldown）＋ auto-merge workflow（cicd.md §6）
+[ ] LICENSE present, year/owner correct (Public)
+[ ] No 0-byte/placeholder-only files (excluding idioms such as .gitkeep/__init__.py)
+[ ] No build outputs among tracked files (bin/dist/db/node_modules/.env) (git ls-files)
+[ ] No leftovers from unrelated stacks or duplicate lines in .gitignore
+[ ] .env not tracked + .env.example present (when .env is used)
+[ ] CLAUDE.md present and non-empty. If context/ exists, each file is loaded from CLAUDE.md with @
+[ ] A one-sentence core message directly under the README's H1 (form is readme.md §3). If none, judge the type (same §1) and write one sentence. Write no further sections (the readme stage fleshes it out before publish)
+[ ] CI present (when Public / auto-deploy)
+[ ] No secrets written directly in prose, commits, or PRs
+```
+
+In shared repos, also check the following.
+
+```
+[ ] .claude/settings.json present (valid JSON, push --force/-f in deny, attribution empty)
+[ ] skills/pr-workflow/SKILL.md present and non-empty
+[ ] If there is CI, dependabot.yml (grouping + cooldown for registry ecosystems and github-actions) + auto-merge workflow (cicd.md §6)
 ```

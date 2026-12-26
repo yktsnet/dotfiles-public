@@ -54,7 +54,7 @@ def inject(src_path, category="ops"):
     dest_name = src.name if src.name.endswith(".age") else src.name + ".age"
     dest_file = dest_dir / dest_name
 
-    # まずdestにコピーしてからsops --in-placeで暗号化
+    # Copy to dest first, then encrypt with sops --in-place
     # Copy the file to destination first before encrypting it in-place
     import shutil
 

@@ -1,17 +1,17 @@
-# about：About と topics を設定する
+# about: set About and topics
 
-README.en.md（なければ README.md）を読み、GitHub の About（description）と topics を生成して適用する。
+Read README.en.md (or README.md if absent), and generate and apply the GitHub About (description) and topics.
 
-## 手順
+## Procedure
 
-1. **README の確認**
-   - `README.en.md` があれば優先して読み、なければ `README.md` を読む。
+1. **Check the README**
+   - If there is `README.en.md`, read it preferentially; otherwise read `README.md`.
 
-2. **内容の生成**
-   - **Description**: リポが何をするものかを1文で言う英文（100〜120文字程度）を生成する。
-   - **Topics**: 技術スタック、用途、主要機能からキーワードを 5〜10 個抽出する。
+2. **Generate content**
+   - **Description**: generate an English sentence (about 100–120 characters) saying in one sentence what the repo does.
+   - **Topics**: extract 5–10 keywords from the tech stack, use, and main features.
 
-3. **確認と適用**
-   - 提案する description と topics をユーザーに提示して確認を得る。
-   - 確認後、既存の topics を一度すべて削除（クリーンリセット）してから、`gh repo edit` を用いて設定を適用する。
-     - 削除は `gh repo view --json repositoryTopics` で既存の topic を取得し、各 topic を `--remove-topic` で除去する。
+3. **Confirm and apply**
+   - Present the proposed description and topics to the user and get confirmation.
+   - After confirmation, first delete all existing topics (clean reset), then apply the settings with `gh repo edit`.
+     - For deletion, get existing topics with `gh repo view --json repositoryTopics` and remove each with `--remove-topic`.

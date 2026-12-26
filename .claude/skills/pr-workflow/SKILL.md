@@ -1,102 +1,104 @@
 ---
 name: pr-workflow
-description: Issueファイルに基づく実装から、確認者の判定と、要るときだけの user の確認（使い心地・合意から外れたこと・実機）を経て PR を出すまでの標準フロー。マージは user が行う
+description: The standard flow (Issue 実装から PR まで) from implementation based on an Issue file, through the verifier's judgment and the user's confirmation only when needed (usability, departures from the agreement, real hardware), to opening a PR. The user performs the merge
 disable-model-invocation: true
 ---
-以下の手順でissueを実行する。$ARGUMENTSにissueファイルのパスを渡す。
-**前提: AI は実装してコミットし、確認者（`issue-verifier`）の判定を受け、user に見てもらうものがあるときだけ止まり、指摘をこのセッションで直す。挙動の正しさは確認者が確かめ、user が見るのは使い心地・起票時の合意から外れたこと・エージェントが実行できない確認（rebuild・deploy・実機）である。見るものが無いか user が OK を出したら、Issue を閉じて PR を出すまでが担当。マージは user が `i` か GitHub で押す。リモートへは自分のブランチを push するだけで、main には push しない。**
+Execute the issue with the following steps. Pass the path of the issue file in $ARGUMENTS.
+**Premise: the AI implements and commits, receives the verifier's (確認者, `issue-verifier`) judgment, stops only when there is something for the user to look at, and fixes findings in this session. The verifier confirms correctness of behavior; what the user looks at is usability, departures from what was agreed at filing, and checks the agent cannot run (rebuild, deploy, real hardware). When there is nothing to look at or the user gives OK, you are responsible through closing the Issue and opening a PR. The user presses merge via `i` or on GitHub. The only thing done to the remote is pushing your own branch; do not push to main.**
 
-**待ちか手戻りがあったら、その場で worktree の外のメモに1行書き留める。** コマンドは `time` を付けて流し、確認者は立てた時刻と結果が返った時刻を控える。終わってから思い出すと、回数と時間が抜ける。PR 本文への置き方は手順11の3と、末尾の「待ちと手戻りの書き方」にある。
+**Whenever there is waiting or rework, note it in one line on the spot in a memo outside the worktree.** Run commands with `time`, and for the verifier, note the time you launched it and the time the result came back. Recalling afterwards loses counts and times. How to put it in the PR body is in step 11-3 and in 「待ちと手戻りの書き方」 at the end.
 
-1. issueファイルを読む。frontmatter の `depends:` に挙がった id が worktree の `issues/done/` に無ければ、前提の Issue がまだマージされていないので、報告して止まる（`i` が先に弾くので通常は起きない）
-2. `git status` で、ブランチが `claude/{id}-{branch-slug}` かつワーキングツリーがクリーンなことを確認する（ブランチとworktreeは `i` が作成済み）。違えば報告して止まる
-3. 対象ファイルを読んで実装
-   - Issue の「対象」と「内容」から外れる作業に気づいたら、手を付ける前に AskUserQuestion で「新しい Issue にする / この Issue の中で直す / 見送る」を聞く。黙って直さず、黙って捨てない
-   - 「新しい Issue にする」なら、local-issue skill の書式（テンプレート・`id` の振り方）で `status: draft` の Issue を書き、本筋に戻る。置き場は worktree ではなく**元リポ（main のチェックアウト）の `issues/`** で、ステージもコミットもしない。main 側の Issue ファイルは untracked のまま `i` に拾われる前提で、worktree に置くと手順6の対象一致を崩し、worktree の削除で消える。`id` は書く直前に元リポの `issues/`（`done/` を含む）を見て決める。相談者が同じ `issues/` に書いた draft と番号がぶつからないようにするため
-   - 他の Issue ファイルの `status:` は変えない。この Issue は手順11で閉じる
-   - **画面に出る変更は、画面を先に見せる。** 画面を持たない Issue はこの箇条を飛ばす。使い心地で形が変わると、先に書いたテストと台帳が無駄になるため
-     1. 画面を動く形まで作る。テスト・台帳はまだ書かない。コミットもしない
-     2. 開発サーバーを立て、`screen-operator` にトップの URL と、Issue の確認に書かれた画面の道順を渡して操作させる。返ってきた「見えたもの」を Issue と突き合わせ、違えば直して流し直す。画面写真を自分で見て、崩れも直す
-        - ヘッドレスのブラウザで再現できない操作（画面全体の共有、OS の権限や共有のダイアログ、印刷、通知）は道順に入れない。ブラウザの API を差し替え、渡した引数と失敗の扱いを確かめる道順に書き換える。本物の操作は 3 で user に頼む
-        - 見せる状態のデータはここで道順の前に入れておく。user に URL やコマンドで作らせない
-     3. `crit-live <url>` で画面を開いて渡し、**使い心地を見てほしい**と頼んで止まる。示すのは、変わった画面と何が変わったかだけで、挙動や値の照合は頼まない。2 で確かめてある。2 で道順から外した本物の操作があれば、それだけは試してほしいと添える
-        - `<url>` は未ログインのブラウザで開いて、本番のログイン（Google など）に止まらずに入れるものにする。リポの CLAUDE.md の検証手段に仮のログインがあれば、その仮のログインから始まる URL を渡す
-     4. 直しが返ったら直して 3 に戻る。見た目の直し（並べ方・文言・幅・色・余白）なら 2 を流し直さない。出す値・行・ボタンの有無まで変えたら、2 を流し直す。OK が出たら、テスト・台帳を書いて手順4へ進む
-4. issueの「確認」項目と、リポ CLAUDE.md の「静的チェック / 検証手段」に従い提出前確認を行う。コードを読んでcaller・importの整合性も確認する。実行系・デプロイ系コマンド（rebuild / deploy / 本番起動）は実行しない
-5. issueの保証節がリポの保証台帳 `docs/guarantees/` の記載に影響する場合（新保証・変更・廃止）、テストと同じPR内で、台帳の該当するファイルの表に、保証の1行と対応テストを足すか直す。Issue ごとにファイルや節を起こさない。台帳の更新漏れは実装未完了として扱う
-6. 外に出す文書や校正を頼まれた場合は、共通ガイドの「Markdown 文書は骨子を先に合意してから書く」に従って `jp-proofreader` に校正させる。そのあと `git add {変更したファイル}` し、`bash .claude/skills/pr-workflow/scripts/check-scope.sh {issueファイルのパス}` を流して終了コード0を確かめる（ステージ済みの変更が issue の「対象」と一致するかを比べるスクリプトで、保証台帳を更新した場合はそれも対象に含まれていること）。非0なら足りないパスと余計なパスが出るので、実装に戻る
-7. コミットする（保証台帳を更新した場合は同じコミットに含める）。メッセージ本文に報告を入れる（手順11で PR 本文の下敷きにする）。一時ファイルは作らず、heredoc で標準入力から渡して1コマンドに収めること:
+1. Read the issue file. If an id listed in the frontmatter `depends:` is not in the worktree's `issues/done/`, the prerequisite Issue has not been merged yet, so report and stop (normally this does not happen because `i` rejects it first)
+2. With `git status`, confirm the branch is `claude/{id}-{branch-slug}` and the working tree is clean (the branch and worktree have already been created by `i`). If not, report and stop
+3. Read the target files and implement
+   - If you notice work that departs from the Issue's 「対象」 and 「内容」, ask with AskUserQuestion before touching it: 「新しい Issue にする / この Issue の中で直す / 見送る」. Do not fix silently, and do not drop silently
+   - If it is 「新しい Issue にする」, write an Issue with `status: draft` in the format of the local-issue skill (template, how to assign `id`) and return to the main line. It goes not in the worktree but in **`issues/` of the original repo (main checkout)**, and you neither stage nor commit it. The Issue file on the main side stays untracked on the premise that `i` picks it up; putting it in the worktree breaks the target match of step 6 and it disappears when the worktree is deleted. Decide `id` right before writing by looking at the original repo's `issues/` (including `done/`), so that the number does not collide with a draft the advisor (相談者) wrote in the same `issues/`
+   - Do not change `status:` of other Issue files. Close this Issue in step 11
+   - **For changes that appear on screen, show the screen first.** Skip this bullet for Issues without a screen. This is because if the shape changes over usability, tests and ledger written beforehand are wasted
+     1. Build the screen to a working form. Do not write tests or ledger yet. Do not commit either
+     2. Start the development server and have `screen-operator` operate it, passing the top URL and the screen route written in the Issue's 確認. Compare the returned 「見えたもの」 with the Issue, fix if different, and run again. Look at the screenshots yourself and fix layout breakage too
+        - Do not put operations a headless browser cannot reproduce (whole-screen sharing, OS permission or sharing dialogs, printing, notifications) in the route. Rewrite it into a route that replaces the browser API and confirms the arguments passed and the handling of failure. Ask the user for the real operation in 3
+        - Put the data for the state to be shown in here, before the route. Do not make the user create it by URL or command
+     3. Open the screen with `crit-live <url>`, hand it over, ask them to **look at usability**, and stop. Show only the screen that changed and what changed; do not ask them to check behavior or values. That was confirmed in 2. If there are real operations removed from the route in 2, add that you would like them to try just those
+        - `<url>` must be one that a not-logged-in browser can open and get in without stopping at the production login (Google, etc.). If the verification methods in the repo's CLAUDE.md include a temporary login, pass a URL that starts from that temporary login
+     4. When a fix request comes back, fix it and return to 3. For appearance fixes (arrangement, wording, width, color, spacing), do not rerun 2. If you changed even the values shown, rows, or presence of buttons, rerun 2. Once OK, write the tests and ledger and go to step 4
+4. Do the pre-submission checks following the issue's 「確認」 items and the 「静的チェック / 検証手段」 of the repo CLAUDE.md. Also read code and check caller and import consistency. Do not run execution or deploy commands (rebuild / deploy / production startup)
+5. If the issue's guarantee section affects the entries of the repo's guarantee ledger `docs/guarantees/` (new guarantee, change, retirement), add or fix, within the same PR as the tests, a one-line guarantee and its test in the table of the relevant ledger file. Do not start a file or section per Issue. A missed ledger update is treated as unfinished implementation
+6. For documents going outside or when proofreading is requested, have `jp-proofreader` proofread, following 「Agree on the outline before writing Markdown documents」 in the common guide. Then `git add {changed files}`, run `bash .claude/skills/pr-workflow/scripts/check-scope.sh {path of issue file}`, and confirm exit code 0 (a script comparing whether the staged changes match the issue's 「対象」; if the guarantee ledger was updated, it must also be included in the targets). If nonzero, the missing and extra paths are printed, so go back to implementation
+7. Commit (include the guarantee ledger in the same commit if updated). Put the report in the message body, written in Japanese (it becomes the basis of the PR body in step 11). Do not create temporary files; pass it on standard input with a heredoc so it fits in one command:
    ```
    git commit -F - <<'EOF'
-   {type}: {タイトル}
+   {type}: {title}
 
    ## 変更内容
-   {issueの内容フィールドを展開}
+   {expand the issue's 内容 field}
 
    ## 保証
-   {issueの保証節の各項目 → それを固定したテスト（ファイル・テスト名）の対応。テストを伴わない場合は Issue と同じく `なし（理由）` }
+   {for each item of the issue's guarantee section → the test (file and test name) that pins it. If there is no test, `なし（理由）` as in the Issue}
 
    ## 静的確認結果
-   {確認項目に対する結果。check-scope.sh の結果（終了コード0）を含める}
+   {results for the 確認 items. Include the check-scope.sh result (exit code 0)}
 
    ## 検証手順
-   {Agent側で完結しない確認（実行・デプロイ・目視）を、リポ CLAUDE.md の検証手順の雛形に従って記載。なければ省略}
+   {checks not completed on the Agent side (run, deploy, visual), written following the verification-step template in the repo CLAUDE.md. Omit if none}
    EOF
    ```
-8. 確認者（`issue-verifier`）に確かめさせる。渡すのは Issue ファイルのパスと worktree のパスだけで、何をどう作ったか・どこを見ればよいかは書かない。画面に出る Issue は、立てた画面のトップの URL も渡す。「否」があれば手順3に戻って直し、手順4〜7をやり直して確認者の判定を受け直す。「否」が無くなったら手順9へ進む
-9. 承認を求める項目を並べ、あれば push・PR 作成はせずに止まる。項目は次の3つで、該当が無ければ「なし」と書く
-   1. **確認者の判定。** 手順8の判定の表をそのまま示す。「判定できない」があれば、何が足りないかを添える
-   2. **起票時の合意から外れたこと。**保証節に無い保証の追加・変更、確認の項目の読み替え、`対象` に無いファイルへの波及、確認者が挙げた範囲の外と目的に届かない点。根拠を添えて採るか（目的に届かない点は足すか）を聞く
-   3. **人が見るもの。** Issue の `人が見るもの` のうち、エージェントが実行できない確認（rebuild・deploy・実機）。手順3で使い心地の OK を受けたあとに画面を変えたなら、変えた画面と変えたこと。rebuild・deploy・本番起動は user が行う
+8. Have the verifier (`issue-verifier`) check. Pass only the path of the Issue file and the path of the worktree; do not write what was built how or where to look. For an Issue that appears on screen, also pass the top URL of the running screen. If there is a 「否」, return to step 3 and fix it, redo steps 4–7, and receive the verifier's judgment again. When there is no 「否」, go to step 9
+9. Line up the items requiring approval, and if there are any, stop without pushing or creating a PR. The items are the following three; write 「なし」 for one that does not apply
+   1. **The verifier's judgment.** Show the judgment table from step 8 as is. If there is a 「判定できない」, add what is missing
+   2. **Departures from what was agreed at filing.** Additions or changes of guarantees not in the guarantee section, reinterpretation of 確認 items, spread to files not in `対象`, and out-of-scope items and points falling short of the purpose raised by the verifier. Attach the grounds and ask whether to adopt them (for points falling short of the purpose, whether to add them)
+   3. **What a person looks at.** Of the Issue's `人が見るもの`, the checks the agent cannot run (rebuild, deploy, real hardware). If you changed the screen after receiving the usability OK in step 3, the changed screen and what you changed. The user does rebuild, deploy, and production startup
 
-   **3つとも「なし」で、確認者の判定がすべて「合」なら、止まらずに手順11へ進む。** 挙動の照合は user に頼まない。確認者が確かめてある。止まるときは以下を出力する:
-   ✅ Committed on {branch}: {type}: {タイトル}
-   Files: {`git diff --name-only main...HEAD`。差分は貼らない}
-   Verifier: {項目1}
-   Scope: {項目2}
-   Verify: {項目3}
+   **If all three are 「なし」 and every verifier judgment is 「合」, proceed to step 11 without stopping.** Do not ask the user to cross-check behavior. The verifier has confirmed it. When stopping, output the following:
+   ✅ Committed on {branch}: {type}: {title}
+   Files: {`git diff --name-only main...HEAD`. Do not paste the diff}
+   Verifier: {item 1}
+   Scope: {item 2}
+   Verify: {item 3}
 
-   差分を見たいと言われたときだけ、crit で見せる。worktree で `crit stop`（`--all` は付けない）を実行して、前に開いたこのブランチのレビューを止めてから、`crit --base-branch main` を `run_in_background: true` で起動し、URL（`http://localhost:<port>`）を載せて「ブラウザでレビューし、終わったら Finish Review を押してください」と添える。user が Finish Review を押すまでブロックし、**先にレビューファイルを読んだり、user に何かを入力させたりしない**。完了したら stdout の指示に従い、指摘は手順10で直す。指摘の無い Finish Review は差分を見終えた合図であって、PR を出す明示ではない
-10. 直しを頼まれたら、Issue の範囲内なら追加コミットで直す（手順3のスコープ外の扱いは同じ）。画面の直しは手順3の「画面を先に見せる」の 4 と同じく扱う。直した範囲について手順4の確認をやり直し、手順8の確認者の判定を受け直して、手順9に戻る。直しで新しい Issue は起こさない
-   確認者の判定のあとに直したとき（「否」の直し、user の指摘の直し）は、新しい確認者を立てず、同じ確認者を `SendMessage` で再開する。渡すのは前回の判定のあとに足したコミットの範囲（`<前回の判定の HEAD>..HEAD`）だけで、何を直したかは書かない。セッションが変わって再開できないとき、または直しが Issue の対象の半分以上に触れたときは、新しい確認者で最初から確かめる
-11. 手順9で止まらなかったとき、または止まったあとに user が PR を出すよう明示したら、次の順で進める。止まったまま明示が無ければ進めない
-    1. Issue ファイルを同じ階層の `done/` へ `git mv` し、frontmatter の `status: open` を `status: close` に変える。`chore(issues): close {id}` でコミットする
+   Show it with crit only when asked to see the diff. In the worktree run `crit stop` (without `--all`) to stop the review of this branch opened before, then start `crit --base-branch main` with `run_in_background: true`, put the URL (`http://localhost:<port>`), and add 「ブラウザでレビューし、終わったら Finish Review を押してください」. It blocks until the user presses Finish Review; **do not read the review file first or make the user type anything**. When it completes, follow the instructions on stdout and fix findings in step 10. A Finish Review with no findings is a signal that they have finished looking at the diff, not an explicit instruction to open a PR
+10. If asked for fixes, fix with additional commits if within the Issue's scope (handling of out-of-scope is as in step 3). Handle screen fixes the same as 4 of "show the screen first" in step 3. Redo the checks of step 4 for the fixed range, receive the verifier's judgment of step 8 again, and return to step 9. Do not file a new Issue for fixes
+    When fixing after the verifier's judgment (fixing a 「否」, fixing the user's findings), do not start a new verifier; resume the same verifier with `SendMessage`. Pass only the range of commits added after the previous judgment (`<HEAD of previous judgment>..HEAD`); do not write what was fixed. If it cannot be resumed because the session changed, or the fix touched half or more of the Issue's targets, check from the start with a new verifier
+11. When you did not stop at step 9, or after stopping the user explicitly says to open a PR, proceed in the following order. If stopped and there is no explicit instruction, do not proceed
+    1. `git mv` the Issue file to `done/` in the same level, and change the frontmatter `status: open` to `status: close`. Commit with `chore(issues): close {id}`
     2. `git push -u origin {branch}`
-    3. PR を出す（base は main、題は手順7の実装のコミットの題）。本文はそのコミットの本文を下敷きにし、手順10の直しを反映した最終の状態に書き直す。最後に受けた確認者の判定の表を `## 確認者の判定` として載せ、その下に書き留めた待ちと手戻りを `## 待ちと手戻り` として置く（書き方は「待ちと手戻りの書き方」）
-    4. `done/` のファイルの先頭に次の記録を足し、`chore(issues): record PR for {id}` でコミットして push する
+    3. Open a PR (base is main, the title is that of the implementation commit of step 7). Use that commit's body as the basis of the body and rewrite it, in Japanese, to the final state reflecting the fixes of step 10. Include the verifier's last judgment table as `## 確認者の判定`, and below it put the noted waiting and rework as `## 待ちと手戻り` (how to write them is in 「待ちと手戻りの書き方」)
+    4. Add the following record at the top of the file in `done/`, commit with `chore(issues): record PR for {id}`, and push
        ```
-       ## PR記録: {PR の題}
-       issue: {id} ({ファイル名})
-       PR: {PR の URL}
+       ## PR記録: {PR title}
+       issue: {id} ({file name})
+       PR: {PR URL}
 
-       {PR 本文}
+       {PR body}
 
        ---
 
        ```
-    5. 以下を出力して終える。マージは user が `i` か GitHub で押す。user に頼まれたときだけ squash でマージする
-       ✅ PR: {PR の URL}
+    5. Output the following and end. The user presses merge via `i` or on GitHub. Squash-merge only when the user asks
+       ✅ PR: {PR URL}
        Next: このセッションを閉じる → `i` でマージ（worktree は閉じたときに、ブランチはマージで消える）
 
 ## 待ちと手戻りの書き方
 
-Issue 1本のあいだに時間を失ったものを残す。時間を失う形は、一度やったことをやり直す手戻りと、1回が長い工程の待ちの2つである。
-どちらも多くは手順・道具・ガード・Issue の切り方のどこかが欠けて起きる。PR 本文に残せば、同じ欠けが別の PR でも起きたときに気づける。
-節が無い PR と何も無かった PR を見分けるため、無ければ `なし` と書く。
+Keep what cost time during one Issue. Time is lost in two forms: rework, redoing what was already done once, and waiting, a step that takes long in one go.
+Most of both happen because something is missing somewhere in procedure, tools, guards, or how the Issue was cut. Keeping it in the PR body lets you notice when the same gap occurs in another PR.
+To tell apart a PR without the section from a PR where nothing happened, write `なし` if there was nothing.
 
-書くもの（手戻り）:
+What to write (rework):
 
-- 確認者の「否」と、それを直したやり直し
-- 確認や CI が落ちて直したもの
-- Issue の本文が足りずに止まったもの、user に聞き直したもの
-- フックや deny が正しい操作まで止め、回り道したもの。止めて正しかったものは書かない
-- Issue に書かれていない波及を手で直したもの
+- A 「否」 from the verifier, and the redo that fixed it
+- Something fixed because a check or CI failed
+- Stopping because the Issue body was insufficient, or asking the user again
+- A hook or deny stopped even a correct operation and you took a detour. Do not write ones where stopping was right
+- Fixing by hand a spread not written in the Issue
 
-書くもの（待ち）: 1回で10分を超えた工程（テスト・ビルド・確認者の判定など）。やり直していなくても書く。
+What to write (waiting): a step taking over 10 minutes in one go (tests, build, the verifier's judgment, etc.). Write it even if it was not redone.
 
-書かないもの: user の使い心地の直し（動くものを見てから決める、予定したやり直し）、main の取り込み、その場で1分もかからずに直した打ち間違い。
+What not to write: the user's usability fixes (planned redo, deciding after seeing something working), taking in main, typos fixed on the spot in under a minute.
 
-時間は概算で書かずに測る。1つの原因を表の1行にし、同じ原因から続いたやり直しは1行にまとめて回数を「失ったもの」に書く。待ちは工程ごとに1行にする。
+Measure time rather than writing estimates. One cause is one row of the table; redos that continued from the same cause are combined into one row, with the count written in 「失ったもの」. Waiting is one row per step.
+
+The table is written in Japanese.
 
 ```markdown
 ## 待ちと手戻り
@@ -106,12 +108,12 @@ Issue 1本のあいだに時間を失ったものを残す。時間を失う形�
 | <手戻り／待ち> | <見えた事実と、分かった原因> | <回数>。<測った時間> | <分類> | 防げた：<どのファイルのどこに何があれば> / 防げない |
 ```
 
-| 分類 | 当たるもの |
+| Category (分類) | What falls under it |
 |---|---|
-| 手順の欠け | skill・CLAUDE.md に書いていない手順、書いてあるが誤っている手順 |
-| 道具の欠け | 手で繰り返した確認や書き換えのうち、スクリプトにできたもの |
-| ガードの摩擦 | フック・deny が正しい操作まで止めた。止めた理由や通る書き方が分からなかった |
-| Issue の切り方 | Issue の本文が足りなかった、誤っていた、範囲が広すぎた |
-| 実装者の不注意 | 手順も道具も揃っていたのに見落とした |
+| 手順の欠け | A procedure not written in a skill or CLAUDE.md, or written but wrong |
+| 道具の欠け | Checks or rewrites repeated by hand that could have been a script |
+| ガードの摩擦 | A hook or deny stopped even a correct operation. The reason for stopping or the way to write it so it passes was not clear |
+| Issue の切り方 | The Issue body was insufficient, wrong, or too broad in scope |
+| 実装者の不注意 | Both procedure and tools were in place but something was overlooked |
 
-防げたと書いた行は「実装者の不注意」にしない。何が欠けていたかに応じて、ほかの4つのどれかにする。
+Do not make a row written as 防げた 「実装者の不注意」. Depending on what was missing, make it one of the other four.

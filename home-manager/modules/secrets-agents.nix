@@ -1,15 +1,15 @@
 { config, lib, ... }:
 let
-  # secrets/agents/*.age は Issue/PR の地の文で使うマスク辞書（実値↔プレースホルダ）。
-  # グローバル CLAUDE.md の機密マスク規則が参照先をリポジトリ内の secrets-agents/ に固定しているため、
-  # /run/secrets ではなくそこへ平文で復号する。復号先は .gitignore 済みで git には乗らない。
+  # secrets/agents/*.age is the masking dictionary (real value <-> placeholder) used for prose in Issues and PRs.
+  # The masking rule in the global CLAUDE.md fixes the lookup location to secrets-agents/ inside the repo,
+  # so decrypt there in plaintext instead of /run/secrets. The destination is in .gitignore and never enters git.
   #
-  # 以前は平文のまま gitignore していたため辞書は1台にしか存在せず、別デバイスで Issue/PR を書くと
-  # 何を伏せるべきか分からないまま書くことになっていた。暗号文を git 経路に乗せ、各機が自分の
-  # age 鍵で復号する形にして解消する。
+  # It used to be gitignored plaintext, so the dictionary existed on only one machine, and writing an Issue/PR
+  # on another device meant writing without knowing what to hide. This is solved by putting the ciphertext
+  # on the git path and having each machine decrypt it with its own age key.
   #
-  # devices/secrets.nix（system 側）は agents カテゴリを除外している（二重復号を避けるため）。
-  # 本モジュールは macbook・linux-desktop 等、imports した GUI デバイスの home-manager 経由で適用される。
+  # devices/secrets.nix (system side) excludes the agents category (to avoid double decryption).
+  # This module applies via home-manager on the GUI devices that import it, such as macbook and linux-desktop.
   secretsDir = ../../secrets/agents;
   ageFiles =
     if builtins.pathExists secretsDir then

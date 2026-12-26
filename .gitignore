@@ -3,9 +3,9 @@ result
 result-*
 .direnv/
 
-# AIエージェント (Claude / Jules)
-# 公開リポのため harness（settings.json / skills / CLAUDE.md / context / issues）は追跡する。
-# 個人ローカル上書きのみ無視。
+# AI agents (Claude / Jules)
+# This is a public repo, so the harness (settings.json / skills / CLAUDE.md / context / issues) is tracked.
+# Only personal local overrides are ignored.
 .claude/settings.local.json
 .claude/worktrees/
 
@@ -13,18 +13,18 @@ result-*
 __pycache__/
 *.pyc
 
-# 永続メモリの実体（user個人の事実、memory.nixがsymlinkを張る）
+# Actual persistent memory (facts about the individual user; memory.nix creates the symlink)
 memory/
 
-# sops（実体は非公開。.sops.yaml.example と secrets/.gitkeep は追跡する）
+# sops (actual files are private. .sops.yaml.example and secrets/.gitkeep are tracked)
 .sops.yaml
 secrets/**/*.age
 
-# マスク辞書の復号先（secrets-agents.nix が secrets/agents/*.age をここへ平文で復号する）。
-# example.md は既に追跡済みのサンプルで、追跡済みファイルはこのルールの影響を受けない。
+# Where the masking dictionary is decrypted to (secrets-agents.nix decrypts secrets/agents/*.age here in plaintext).
+# example.md is an already tracked sample, and this rule does not affect tracked files.
 secrets-agents/*
 
-# エディタ一時ファイル
+# Editor temporary files
 .vscode/
 .idea/
 *.swp

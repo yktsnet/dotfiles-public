@@ -2,13 +2,13 @@
 let
   secretsRoot = ../secrets;
   catDirs = lib.filterAttrs (name: type: type == "directory") (builtins.readDir secretsRoot);
-  # agents（マスク辞書）は /run/secrets ではなく home-manager 側の別の場所へ復号する必要があり、
-  # home-manager 側のモジュールが別途宣言する。
-  # ここで拾うと同じ secret を system 側でも復号してしまい二重復号になるので除外する。
-  # 実際に使うのは Issue 15（マスク辞書配布）。
+  # agents (the masking dictionary) has to be decrypted on the home-manager side to a different
+  # place than /run/secrets, so a home-manager module declares it separately.
+  # Picking it up here would also decrypt the same secret on the system side, a double decryption, so exclude it.
+  # Its actual use is Issue 15 (distributing the masking dictionary).
   hmManagedCategories = [ "agents" ];
   categories = lib.subtractLists hmManagedCategories (builtins.attrNames catDirs);
-  # 拡張子による自動判定を使わず binary 固定にしたいカテゴリをここに列挙する。
+  # List here the categories that should be fixed to binary instead of auto-detected by extension.
   legacyBinaryCategories = [ ];
   detectFormat = cat: filename:
     if builtins.elem cat legacyBinaryCategories then "binary"
@@ -39,7 +39,7 @@ in
   options.secrets.primaryUser = lib.mkOption {
     type = lib.types.str;
     default = "user";
-    description = "sops secret の復号先所有者となるプライマリユーザ";
+    description = "Primary user who owns the decrypted sops secrets";
   };
 
   config.sops.secrets =

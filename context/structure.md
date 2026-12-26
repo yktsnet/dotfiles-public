@@ -1,43 +1,43 @@
-# dotfiles-public ディレクトリ構造
+# dotfiles-public directory structure
 
-どこに何があるか。コードの書き方（規約）は `conventions.md` を参照。
-本ファイルは「このリポジトリ自体」の構造を示す。
+What is where. For how to write code (conventions), see `conventions.md`.
+This file shows the structure of this repository itself.
 
-## トップレベル
+## Top level
 
 ```
 dotfiles-public/
-├── flake.nix          # Flake エントリ（inputs: nixpkgs / home-manager / nix-darwin / disko ほか）
-├── flake.lock         # 入力のロック（編集しない）
-├── devices/           # デバイス別の NixOS / nix-darwin 構成
-│   ├── common/        # Linux 開発機の共通 system.nix / home.nix
+├── flake.nix          # Flake entry (inputs: nixpkgs / home-manager / nix-darwin / disko, etc.)
+├── flake.lock         # Input lock (do not edit)
+├── devices/           # Per-device NixOS / nix-darwin configurations
+│   ├── common/        # Shared system.nix / home.nix for Linux development machines
 │   ├── linux-desktop/
 │   ├── macbook/
 │   └── secrets.nix / ssh.nix / flake-edit.nix
-├── home-manager/      # ユーザ環境
-│   ├── config/        # 配置する設定ファイル（Claude Code の共通指示）
-│   └── modules/       # 再利用モジュール（zsh/ に Issue 駆動のシェル関数）
+├── home-manager/      # User environment
+│   ├── config/        # Config files to deploy (shared Claude Code instructions)
+│   └── modules/       # Reusable modules (Issue-driven shell functions under zsh/)
 ├── .claude/
-│   ├── settings.json  # 権限（allow/deny）・attribution・フックの配線
-│   ├── hooks/         # PreToolUse / SessionStart フック（deny で判定できない遮断・注入）
-│   └── skills/        # ワークフロー用スキル（正本。home-manager が ~/.claude/skills へ配置）
-├── secrets/           # sops で暗号化した secret（実体は追跡しない）
-├── secrets-agents/    # マスク辞書の復号先（example.md のみ追跡するサンプル）
-├── context/           # 本リポの Agent 向けコンテキスト（本ファイル群）
-└── issues/            # ローカル Issue 管理（done/ に PR 控え）
+│   ├── settings.json  # Permissions (allow/deny), attribution, hook wiring
+│   ├── hooks/         # PreToolUse / SessionStart hooks (blocks and injections that deny cannot decide)
+│   └── skills/        # Workflow skills (canonical; home-manager deploys them to ~/.claude/skills)
+├── secrets/           # sops-encrypted secrets (the files themselves are not tracked)
+├── secrets-agents/    # Decryption target for the masking dictionary (only the sample example.md is tracked)
+├── context/           # Agent-facing context for this repo (these files)
+└── issues/            # Local Issue management (PR records in done/)
 ```
 
-## レイヤー構成
+## Layers
 
-- **Flake 層**: `flake.nix` が全デバイス構成と home-manager を束ねるエントリ。
-- **デバイス層**: `devices/`。共通部分は `common/`、デバイスごとの差分は `<device>/` に置き、共通モジュールを import。
-- **ユーザ環境層**: `home-manager/`。エージェント関連（Claude Code・メモリ・機密・tmux のセッション管理等）を宣言的に管理。
-- **ワークフロー層**: `home-manager/modules/zsh/functions/`。Issue 駆動の入口 `i` とその補助関数（`aiagent.sh`）。
-- **ハーネス層**: `.claude/`。`settings.json` の deny（前方一致で足りるもの）と `hooks/` の PreToolUse（コマンド構造・編集先の判定が要るもの）で遮断を二段に分ける。`skills/` が正本で、`home-manager/modules/claude.nix` が `~/.claude/` へ配置する。
-- **基準と道具**: 判断の基準と、それを実行するスクリプトは、使う skill が持つ（`sops-secrets/scripts/inject.py` 等）。規則の置き場の分け方は README の Design 節。公開の基準は `.claude/skills/README.md`。
-- **機密層**: `secrets/` が暗号文、`secrets-agents/` が各機で復号したマスク辞書。どちらも Agent からは読み書きしない。
+- **Flake layer**: `flake.nix` is the entry point that ties together all device configurations and home-manager.
+- **Device layer**: `devices/`. Shared parts go in `common/`, per-device differences in `<device>/`, which import the shared modules.
+- **User environment layer**: `home-manager/`. Declaratively manages agent-related items (Claude Code, memory, secrets, tmux session management, and so on).
+- **Workflow layer**: `home-manager/modules/zsh/functions/`. The Issue-driven entry point `i` and its helper functions (`aiagent.sh`).
+- **Harness layer**: `.claude/`. Blocking is split into two tiers: the deny list in `settings.json` (where prefix matching is enough) and the PreToolUse hooks in `hooks/` (where the command structure or edit target must be judged). `skills/` is canonical, and `home-manager/modules/claude.nix` deploys it to `~/.claude/`.
+- **Standards and tools**: the criteria for judgments, and the scripts that carry them out, belong to the skill that uses them (`sops-secrets/scripts/inject.py`, etc.). How rule locations are divided is in the Design section of the README. The publishing criteria are in `.claude/skills/README.md`.
+- **Secrets layer**: `secrets/` is ciphertext; `secrets-agents/` is the masking dictionary decrypted on each machine. Agents neither read nor write either one.
 
 ## issues/
 
-- `{NN}_{slug}.md`: 実装対象 Issue。`status: open` のものを Agent が処理し、完了後も `status: close` で残る。
-- `done/`: 実行者が PR を出すときに、同じブランチの中で Issue を移し、PR の題・URL・本文の記録を先頭に足したもの。
+- `{NN}_{slug}.md`: Issues to implement. The Agent processes those with `status: open`; after completion they remain as `status: close`.
+- `done/`: when the implementer (実行者) opens a PR, the Issue is moved here within the same branch, with a record of the PR title, URL, and body added at the top.

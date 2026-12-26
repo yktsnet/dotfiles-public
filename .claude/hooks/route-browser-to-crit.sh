@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): ローカルページを user に見せる動きを crit live へ回す。
+# PreToolUse hook (Bash): route showing a local page to the user through crit live.
 #
-# ブラウザを loopback URL で開くのは人間に見せる目的しか無いので拒否して crit-live へ誘導する。
-# dev server の起動はエージェント自身の自動確認にも使うため、助言だけ返して通す。
-# OAuth のコールバックは見せる目的ではないので対象外。
+# Opening a loopback URL in a browser only serves to show it to a human, so deny it and point to crit-live.
+# Starting a dev server is also used for the agent's own automated checks, so only advise and let it pass.
+# OAuth callbacks are not for showing, so they are out of scope.
 cmd=$(jq -r '.tool_input.command // ""')
 
 loopback='https?://(localhost|127\.0\.0\.1)(:[0-9]+)?'
 pre='(^|[;&|`]|\$\()[[:space:]]*(sudo[[:space:]]+)?(env[[:space:]]+)?([[:alnum:]@/_.~+-]*/)?'
 opener='(wslview|xdg-open|sensible-browser|x-www-browser|open)[[:space:]]'
 
-# crit 自身の起動は素通しする（crit が opener を呼ぶ経路で自己再帰させない）
+# Let crit's own launch through (avoid recursing on the path where crit calls the opener)
 if printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])(crit-live|crit[[:space:]]+live)([[:space:]]|$)'; then
   exit 0
 fi
@@ -19,19 +19,19 @@ if printf '%s' "$cmd" | grep -Eq "$pre$opener" \
   && printf '%s' "$cmd" | grep -Eq "$loopback" \
   && ! printf '%s' "$cmd" | grep -Eqi "$loopback[^[:space:]\"']*/(callback|oauth|auth|login)"; then
   cat <<'JSON'
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"ローカルページを user に見せるときは生のブラウザ起動ではなく `crit-live <url>` を使う。crit のレビュー UI を被せ、user がページ上の要素を指してコメントを溜められる状態で渡すため。crit-live は Finish Review までブロックするので、そのまま待って `crit comments --json` で指摘を読む。対象ページに </body> が無いと pin モードが開かずコメントできない点に注意。user が「crit は不要」と明示した場合のみ、ブラウザを開かず URL をそのまま伝える。"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"To show a local page to the user, use `crit-live <url>` instead of opening a browser directly. It adds the crit review UI, so the user can point at elements on the page and collect comments. crit-live blocks until Finish Review, so wait for it and read the comments with `crit comments --json`. Note that if the page has no </body>, pin mode does not open and the user cannot comment. Only when the user explicitly says crit is not needed, give them the URL without opening a browser."}}
 JSON
   exit 0
 fi
 
 server='((npm|pnpm|yarn|bun)[[:space:]]+(run[[:space:]]+)?(dev|start|serve|preview)|vite([[:space:]]|$)|(next|nuxt|astro|remix)[[:space:]]+dev|ng[[:space:]]+serve|python3?[[:space:]]+-m[[:space:]]+http\.server|php[[:space:]]+-S|(hugo|mkdocs)[[:space:]]+serve[r]?|jekyll[[:space:]]+serve|http-server([[:space:]]|$))'
 
-# npx / bunx / dlx 経由の起動もコマンド位置として扱う
+# Launches via npx / bunx / dlx also count as command positions
 runner='((npx|bunx)[[:space:]]+(-y[[:space:]]+)?|(pnpm|yarn)[[:space:]]+dlx[[:space:]]+)?'
 
 if printf '%s' "$cmd" | grep -Eq "$pre$runner$server"; then
   cat <<'JSON'
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"このサーバの表示を user に目視確認させるなら、URL をそのまま伝えず `crit-live <url>` を通すこと（ページ上の要素を指してコメントを溜められる）。エージェント自身の自動確認（curl 等）が目的なら何もしなくてよい。"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"If you want the user to check this server's pages visually, do not just give them the URL; go through `crit-live <url>` (they can point at elements on the page and collect comments). If it is for your own automated checks (curl etc.), nothing needs to be done."}}
 JSON
 fi
 exit 0

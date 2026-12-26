@@ -1,21 +1,21 @@
-# dotfiles-public 開発規約
+# dotfiles-public development conventions
 
-コードの書き方・編集の共通ルール（どう書くか）。ディレクトリ構成は `structure.md` を参照。
+Common rules for writing and editing code (how to write it). For the directory layout, see `structure.md`.
 
-## 1. 技術スタック
-- **Nix Flakes**: NixOS（GUI・ヘッドレス VPS）と macOS（nix-darwin）を統一管理。
-- **home-manager**: ユーザ環境（TUI ツールチェーン・dotfiles）を宣言的に管理。
-- **Zsh**: Issue 駆動ワークフローのシェルマクロ（`home-manager/modules/zsh/functions/`）。
+## 1. Tech stack
+- **Nix Flakes**: unified management of NixOS (GUI and headless VPS) and macOS (nix-darwin).
+- **home-manager**: declaratively manages the user environment (TUI toolchain and dotfiles).
+- **Zsh**: shell macros for the Issue-driven workflow (`home-manager/modules/zsh/functions/`).
 
-## 2. コードスタイル
-- Nix は `nix fmt`（フォーマッタ）で統一する。属性セットは用途ごとにモジュール分割し、`home-manager/modules/` に配置する。
-- デバイス固有設定は `devices/<device>/` に置き、共通モジュールを import して組み立てる。
-- Zsh 関数は1機能1ファイルを基本とし、`home-manager/modules/zsh/functions/` に置く。
-- OS 差は `home-manager/modules/zsh/functions/os.sh` のシム（`_is_darwin` / `_sed_i` / `_open` / `_linux_only`）を通す。関数本体に `uname` / `$OSTYPE` / `sed -i` / `xdg-open` を直接書かない。Linux のハードウェア・systemd を直に叩く関数は冒頭で `_linux_only '依存先' || return 1`。
+## 2. Code style
+- Keep Nix consistent with `nix fmt` (formatter). Split attribute sets into modules by purpose and place them in `home-manager/modules/`.
+- Put device-specific settings in `devices/<device>/` and assemble them by importing shared modules.
+- As a rule, use one file per Zsh function, placed in `home-manager/modules/zsh/functions/`.
+- Route OS differences through the shims in `home-manager/modules/zsh/functions/os.sh` (`_is_darwin` / `_sed_i` / `_open` / `_linux_only`). Do not write `uname` / `$OSTYPE` / `sed -i` / `xdg-open` directly in function bodies. Functions that directly touch Linux hardware or systemd start with `_linux_only '<dependency>' || return 1`.
 
-## 3. ファイル編集戦略
-- **広範囲の書き換え**: 変更箇所が多い場合（目安: 10箇所以上、またはファイルの20%超）、`str_replace` の繰り返しではなく `bash` でファイル全体を一括書き出す（`cat > path << 'EOF'` 等）。
-- **局所的修正**: 数行以内の修正に限定してツールを使用。
-- **静的チェック**: Nix 変更時は `nix flake check` で評価エラーを検出する。Zsh 変更時は `zsh -n <file>` で構文チェックする。
-- **適用しない**: `nixos-rebuild` / `darwin-rebuild` / `home-manager switch` 等の実適用コマンドは実行しない（user が各デバイスで実施）。`flake.lock` は編集しない。
-- **機密**: `secrets-agents/` の実値は読み書きしない。人間が読む地の文・PR・コミットに固有接続情報を直書きせず、`secrets-agents/` の辞書で定義された `<PLACEHOLDER>` を用いる。
+## 3. File editing strategy
+- **Wide rewrites**: when there are many places to change (rule of thumb: 10 or more, or over 20% of the file), do not repeat `str_replace`; write out the whole file at once with `bash` (`cat > path << 'EOF'` and the like).
+- **Local fixes**: use the tool only for fixes within a few lines.
+- **Static checks**: for Nix changes, detect evaluation errors with `nix flake check`. For Zsh changes, check syntax with `zsh -n <file>`.
+- **Do not apply**: do not run actual application commands such as `nixos-rebuild` / `darwin-rebuild` / `home-manager switch` (the user runs them on each device). Do not edit `flake.lock`.
+- **Secrets**: do not read or write the real values in `secrets-agents/`. Do not write specific connection information directly into human-read prose, PRs, or commits; use the `<PLACEHOLDER>`s defined in the `secrets-agents/` dictionary.

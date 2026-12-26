@@ -1,81 +1,81 @@
 ---
 name: mermaid-diagram
-description: GitHub 上でレンダリングされる Mermaid 図を新規作成・監査・修正する。README の構成図・技術記事の図・解説ドキュメントの図を描きたいとき、既存の図が横に長くて読みにくい・何を図にすべきか決まらないときに使う。図を SVG に焼かず ```mermaid フェンスのまま扱う。
+description: Create, audit, and fix Mermaid diagrams (Mermaid 図) rendered on GitHub. Use when you want to draw a README architecture diagram, a diagram for a technical article, or a diagram in an explanatory document, when an existing diagram is too wide to read, or when you cannot decide what should be a diagram. Keeps diagrams as ```mermaid fences without baking them to SVG.
 disable-model-invocation: true
 ---
 
 # mermaid-diagram
 
-Mermaid 図の基準と手順を持つ。目的はきれいな図を描くことではなく、**その図が無いと伝わらないものだけを、読める大きさで描く**こと。
+This holds the criteria and procedure for Mermaid diagrams. The goal is not to draw pretty diagrams but to **draw only what cannot be conveyed without the diagram, at a readable size**.
 
-前提は、**GitHub が ```` ```mermaid ```` フェンスを本文カラム幅（約 768px）に縮小して描画する**こと。図を SVG に焼かずフェンスのままコミットする（テーマ追従と差分閲覧ができなくなるため）。したがって図の幅はそのまま文字サイズになる。
+The premise is that **GitHub renders ```` ```mermaid ```` fences shrunk to the body column width (about 768px)**. Commit diagrams as fences without baking them to SVG (baking loses theme following and diff viewing). Therefore the diagram's width directly determines the font size.
 
-README の Architecture 節からは `repo-ship` Skill の readme 段が本 Skill を呼ぶ。単体でも使える。
+The readme stage of the `repo-ship` Skill calls this Skill for the README's Architecture section. It can also be used on its own.
 
-## 1. 基準
+## 1. Criteria
 
-### 描くか、描かないか
+### Whether to draw
 
-**分岐・失敗経路・境界をまたぐグループ化・対比のどれも無いなら、図にしない。** 順番に起きるだけの処理は番号付きリストの方が速く読める。
+**If there is no branching, failure path, grouping across boundaries, or contrast, do not make a diagram.** Processing that just happens in order reads faster as a numbered list.
 
-| 主題 | 図でしか表せない理由 |
+| Subject | Why it can only be shown in a diagram |
 |---|---|
-| **分岐** | 条件で処理が割れて、また合流する。文章では分岐の先を読み終えるまで全体が見えない |
-| **失敗経路** | リトライループ・複数の終了状態。制御フローは線形の文章に写せない |
-| **境界** | デバイス・ネットワーク・信頼境界をまたぐ配置。subgraph でしか表せない |
-| **対比** | before / after、あるべき姿と現状。並置そのものが主張になる |
+| **Branching** | Processing splits by condition and rejoins. In prose the whole cannot be seen until you finish reading down each branch |
+| **Failure paths** | Retry loops and multiple end states. Control flow cannot be mapped onto linear prose |
+| **Boundaries** | Placement across devices, networks, and trust boundaries. Can only be shown with subgraphs |
+| **Contrast** | before / after, how it should be and how it is. The juxtaposition itself is the claim |
 
-**「全体像」は主題ではない。** 描くと分岐の無い一直線か、抽象度の混ざった図になる。全体像が要るならディレクトリ構成表かコンポーネント表で出す。
+**"The big picture" is not a subject.** Drawing it yields either a straight line with no branches or a diagram mixing levels of abstraction. If a big picture is needed, give it as a directory structure table or component table.
 
-図を落とすときは中身に合った形へ置き換える（図をやめることと情報を捨てることは別）。
+When you drop a diagram, replace it with a form that fits its content (giving up a diagram is different from discarding information).
 
-| 図の中身 | 置換先 |
+| Content of the diagram | Replacement |
 |---|---|
-| 順番に起きる処理の列挙 | 番号付きリスト |
-| 名前と役割・段の対応 | 表 |
-| 1ステップだけの変換 | 一文 |
+| Enumeration of processing that happens in order | Numbered list |
+| Correspondence of names with roles or stages | Table |
+| A one-step transformation | One sentence |
 
-描くと決めたら、**そのリポで一番おもしろい判断が1ノードに潰れていないか**を見る。潰れているなら主題が間違っている。そのノードを展開したものを描き、周辺のパイプラインは本文に落とす。
+Once you decide to draw, see **whether the most interesting decision in the repo is squashed into one node**. If it is, the subject is wrong. Draw that node expanded, and push the surrounding pipeline into the body text.
 
-### 幅 — 縦は無料、横は有料
+### Width — vertical is free, horizontal costs
 
-| 規則 | 理由 |
+| Rule | Reason |
 |---|---|
-| `TD` を既定にする。`LR` はチェーンが4ノード以下のときだけ | `LR` の幅 ∝ チェーン長、`TD` の幅 ∝ 分岐本数 |
-| エッジラベルは最短。API 列挙・引数・条件式を載せない | ノードを増やさず幅だけ増やす |
-| ノードラベルは絵文字を含めて全角12文字程度まで。詳細は図の下の本文へ | 長いラベルはランク全体の幅を押し広げる |
-| 横並びの subgraph は2つまで。3つ以上なら `TD` で縦に積む | subgraph は枠とパディングぶんの幅を食う |
+| Default to `TD`. Use `LR` only when the chain is 4 nodes or fewer | `LR` width ∝ chain length; `TD` width ∝ number of branches |
+| Keep edge labels minimal. No API enumerations, arguments, or condition expressions | They add width without adding nodes |
+| Node labels up to about 12 full-width characters including the emoji. Details go in the body below the diagram | Long labels push out the width of the whole rank |
+| At most 2 side-by-side subgraphs. With 3 or more, stack them vertically with `TD` | Subgraphs eat width by their frame and padding |
 
-しきい値は運用で調整してよい。動かさないのは「幅が文字サイズである」という前提の方。
+Thresholds may be adjusted in operation. What does not move is the premise that "width is font size".
 
-幅はレンダリングせずに見積もる。**最長ランクのノード数 × その行のラベル長 + エッジラベル長の合計**が目安（`LR` なら最長ランク＝チェーン全体、`TD` なら最も広い分岐の段）。削る順序は **エッジラベル → ノードラベル → 向きの変更 → 図の分割**。
+Estimate width without rendering. A guide is **number of nodes in the longest rank × label length of that row + total edge label length** (for `LR` the longest rank = the whole chain; for `TD` the widest branching level). The order for trimming is **edge labels → node labels → change of direction → splitting the diagram**.
 
-### 形と線種に情報を載せる
+### Put information in shapes and line styles
 
-形と線種は幅を増やさずに情報の次元を1つ足す。全部同じ四角・同じ矢印の図はこの余地を捨てている。
+Shapes and line styles add one dimension of information without adding width. A diagram of identical boxes and identical arrows throws away this room.
 
-| 記法 | 型 |
+| Notation | Type |
 |---|---|
-| `([ ])` | アクター（人・外部の呼び出し元） |
-| `{{ }}` | サービス・変換器 |
-| `[( )]` | データストア |
-| `{ }` | 判断・分岐点 |
-| `[/ /]` | 外部からの投入・ファイル |
-| `[ ]` | それ以外の処理 |
+| `([ ])` | Actor (person, external caller) |
+| `{{ }}` | Service or transformer |
+| `[( )]` | Data store |
+| `{ }` | Decision or branch point |
+| `[/ /]` | Input from outside, file |
+| `[ ]` | Other processing |
 
-| 記法 | 意味 |
+| Notation | Meaning |
 |---|---|
-| `-->` 実線 | ローカル・同一プロセス内 |
-| `-.->` 点線 | ネットワーク越し・非同期 |
-| `==>` 太線 | 人間の物理操作・主経路 |
+| `-->` solid | Local, within the same process |
+| `-.->` dotted | Across a network, asynchronous |
+| `==>` thick | Human physical operation, main path |
 
-割り当ては固定ではないが、形・線種・絵文字は**1つの図の中では必ず一貫させる**。
+The assignments are not fixed, but shapes, line styles, and emoji must **always be consistent within one diagram**.
 
-記法: 改行は `\n` ではなく `<br/>`。ラベルに記号を含むときは `["..."]` で引用する。
+Notation: use `<br/>`, not `\n`, for line breaks. When a label contains symbols, quote it with `["..."]`.
 
-### ノードの絵文字
+### Node emoji
 
-**ノードラベルの先頭に絵文字を1つ置くことを既定にする。** 形がノードの型を示すのに対し、絵文字はノードの中身を示す。ラベルを読む前に中身の見当がつき、矢印を目で追うときの目印にもなる。
+**By default, put one emoji at the start of each node label.** While the shape shows the node's type, the emoji shows its content. You can guess the content before reading the label, and it serves as a landmark when following arrows by eye.
 
 ```mermaid
 flowchart TD
@@ -86,83 +86,83 @@ flowchart TD
     Switch -.-> API
 ```
 
-| 規則 | 理由 |
+| Rule | Reason |
 |---|---|
-| 1ノードに1つ、ラベルの先頭に置く | 2つ以上並べると目印にならない |
-| subgraph の見出しとエッジラベルには付けない | 見出しは枠で、エッジは線種で区別がつく |
+| One per node, at the start of the label | Two or more side by side do not work as a landmark |
+| Do not put them on subgraph headings or edge labels | Headings are distinguished by the frame, edges by line style |
 
-当てはまる絵文字が無いノードは無理に付けずにラベルだけにしてよい。
+A node with no fitting emoji need not be forced; a label alone is fine.
 
-### 抽象度を混ぜない
+### Do not mix levels of abstraction
 
-**概念（ルート・フェーズ・レイヤー）と実体（プロセス・ファイル・サービス）を同じ平面に置かない。** 概念名の subgraph の外に具体的なミドルウェアを並べる形になったら、subgraph を捨てて構造（合流・分岐）に語らせる。
+**Do not put concepts (routes, phases, layers) and concrete things (processes, files, services) on the same plane.** If you end up lining up concrete middleware outside a concept-named subgraph, discard the subgraph and let the structure (merges, branches) speak.
 
-### 分けるか、まとめるか
+### Split or combine
 
-**1図＝1主題。** 分けるかどうかは主題の数で決まり、図の大きさでは決まらない。分けてよい軸は3つに限る。
+**One diagram = one subject.** Whether to split is decided by the number of subjects, not by the diagram's size. The axes along which you may split are limited to three.
 
-| 軸 | 例 |
+| Axis | Example |
 |---|---|
-| **時間** | ビルド時 / 実行時、セットアップ / 定常運用 |
-| **正常系 / 異常系** | 主経路 / 停止・リトライ・強制終了の経路 |
-| **before / after** | 移行前 / 移行後 |
+| **Time** | Build time / run time, setup / steady operation |
+| **Normal / abnormal** | Main path / stop, retry, and forced-termination paths |
+| **before / after** | Before migration / after migration |
 
-まとめる前に、片方が単独で主題を持つかを見る。持たない図はまとめる対象ではなく**消す対象**。分けたら各図に主題を示す見出しか一文を付け、図をまたぐ同じノードはラベルを一致させ、分割の軸を本文で明示する（「以下は正常系。停止経路は次の図」）。
+Before combining, see whether each side holds a subject on its own. A diagram that does not is not a target for combining but one **to delete**. After splitting, give each diagram a heading or one sentence showing its subject, make labels of the same node across diagrams match, and state the axis of the split in the body ("below is the normal path. The stop path is in the next diagram").
 
-## 2. 手順
+## 2. Procedure
 
-| 入力 | モード |
+| Input | Mode |
 |---|---|
-| 図がまだ無い | **新規** |
-| 既存の図がある（読みにくい・直したい・棚卸し） | **監査** |
+| No diagram yet | **Create** |
+| There is an existing diagram (hard to read, want to fix, inventory) | **Audit** |
 
-### 新規
+### Create
 
-1. **箇条書きで書く。** 足りるなら図を作らず、置換先の形に納める。大半がここで落ちる。この手順を飛ばさない
-2. **主題を1つ決める。** 2つ以上なら分割の3軸に当たるかを見て、図ごとに主題を示す一文を付ける
-3. **対象を読む。** 分岐条件・終了状態・デプロイ先を推測で書かない（図は既にあるものの写像）
-4. **向き・形・線種・絵文字を決める**
-5. **幅を数える**
-6. **図の下に本文を置く。** ラベルから削った詳細をここへ落とす。図と本文で同じことを二度書かない
+1. **Write it as bullet points.** If that is enough, make no diagram and settle it in the replacement form. Most fail here. Do not skip this step
+2. **Decide on one subject.** If there are two or more, check whether they fall on the three split axes, and give each diagram a sentence showing its subject
+3. **Read the target.** Do not write branch conditions, end states, or deploy destinations by guessing (a diagram is a mapping of what already exists)
+4. **Decide direction, shapes, line styles, and emoji**
+5. **Count the width**
+6. **Put body text under the diagram.** Drop the details cut from labels there. Do not write the same thing twice in the diagram and the body
 
-### 監査
+### Audit
 
-ファイルに2枚以上あるなら、先にファイル全体で見る。
-
-```
-[ ] 各図が単独で主題を持っている（持たない図は削除対象。先に落とす）
-[ ] 分かれている軸が3つ（時間 / 正常系・異常系 / before・after）のいずれか
-[ ] 各図に主題を示す見出しか一文がある
-[ ] 1枚に主題が2つ以上詰まっていない（「大きいから割る」ではなく「主題が2つだから割る」）
-```
-
-そのうえで1ブロックずつ見る。
+If there are two or more diagrams in a file, look at the whole file first.
 
 ```
-[ ] 主題がある（無い一直線のパイプラインなら、削除して箇条書きへの置換を提案する）
-[ ] 一番おもしろい判断が1ノードに潰れていない
-[ ] LR なら チェーン4ノード以下
-[ ] エッジラベルに API 列挙・引数・条件式が無い
-[ ] ノードラベルが絵文字を含めて全角12文字程度に収まっている
-[ ] 当てはまる絵文字があるノードは、ラベルの先頭に絵文字がある
-[ ] 横並び subgraph が2つ以下
-[ ] 形状・線種・絵文字が図の中で一貫している
-[ ] 抽象度が混ざっていない
-[ ] 改行が <br/>
+[ ] Each diagram holds a subject on its own (ones that do not are deletion targets; drop them first)
+[ ] The axis of separation is one of the three (time / normal-abnormal / before-after)
+[ ] Each diagram has a heading or one sentence showing its subject
+[ ] No single diagram is packed with two or more subjects (not "split because it is big" but "split because there are two subjects")
 ```
 
-指摘して終わりにせず、**修正後の Mermaid をその場で書く**。主題ごと差し替える提案は幅の調整ではなく描く対象の変更なので、なぜ今の主題が成立していないかを1〜2文で添える。
+Then look block by block.
 
-## 3. 検証
+```
+[ ] There is a subject (if it is a straight pipeline with none, propose deleting it and replacing it with bullet points)
+[ ] The most interesting decision is not squashed into one node
+[ ] If LR, the chain is 4 nodes or fewer
+[ ] Edge labels contain no API enumerations, arguments, or condition expressions
+[ ] Node labels fit within about 12 full-width characters including the emoji
+[ ] Nodes with a fitting emoji have it at the start of the label
+[ ] At most 2 side-by-side subgraphs
+[ ] Shapes, line styles, and emoji are consistent within the diagram
+[ ] Levels of abstraction are not mixed
+[ ] Line breaks are <br/>
+```
 
-Mermaid のレンダリングはローカルで確認できない。SVG に焼いて確認しようとしない。
+Do not end with pointing out problems; **write the fixed Mermaid on the spot**. A proposal to replace the whole subject changes what is drawn, not adjusts width, so add one or two sentences on why the current subject does not hold.
 
-- 構文: ノード ID の重複・引用符の閉じ忘れ・subgraph の `end` 抜けを目視で確かめる
-- 幅: 上の数え方で見積もる。実測は user に委ねる
-- 見た目の確認が要るなら、GitHub 上での表示確認を `## 検証手順` に書いて user に渡す
+## 3. Verification
 
-## 4. 注意
+Mermaid rendering cannot be confirmed locally. Do not try to confirm it by baking to SVG.
 
-- Issue ドリブン期のリポの README を直す場合、相談者は実装しない。`local-issue` Skill で Issue を立てるまで（軽量経路の条件を満たす場合を除く）
-- 図に固有の接続情報（ドメイン実値・Tunnel UUID・VPN の IP 等）を書かない。`secrets-agents/` の `<PLACEHOLDER>` 方針に従う
-- 図を画像化する必要が出ても、外部ホスティングに依存させない
+- Syntax: visually check for duplicate node IDs, unclosed quotes, and missing subgraph `end`
+- Width: estimate by the counting above. Leave actual measurement to the user
+- If appearance needs checking, write the display check on GitHub under `## 検証手順` and hand it to the user
+
+## 4. Cautions
+
+- When fixing the README of a repo in the Issue-driven phase, the advisor (相談者) does not implement. Go only as far as filing an Issue with the `local-issue` Skill (except when the conditions for the lightweight path are met)
+- Do not write specific connection information (real domain values, Tunnel UUIDs, VPN IPs, etc.) in diagrams. Follow the `<PLACEHOLDER>` policy of `secrets-agents/`
+- Even if the diagram needs to be made into an image, do not depend on external hosting

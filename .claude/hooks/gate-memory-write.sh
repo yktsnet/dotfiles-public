@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Edit|Write|Bash): ~/memory/ への書き込みに user の承認を挟む。
+# PreToolUse hook (Edit|Write|Bash): require user approval for writes to ~/memory/.
 #
-# 永続メモリは Agent が対話の流れで勝手に増やしがちで、そうして書かれたものは
-# 判断軸も書式も通っていない。deny ではなく ask を返すのは、書くこと自体は正当な
-# 操作であり、要るのは「user が OK したか」という一点だけだからである。
-# 承認プロンプトそのものが、その承認の場として機能する。
+# An agent tends to grow persistent memory on its own in the flow of a conversation, and what
+# is written that way has passed neither the criteria nor the format. This returns ask, not
+# deny, because writing is a legitimate operation and the only thing needed is whether the
+# user said OK. The approval prompt itself serves as the place for that approval.
 #
-# 正本は ~/memory/ だが実体は ~/dotfiles/memory/（memory.nix が ~/memory を張る先）なので、
-# 両方の綴りを見る。
-# シェル経由（cat > 等）だと Write を通らず素通りするため Bash も対象にする。
+# The source of truth is ~/memory/, but the real directory is ~/dotfiles/memory/ (where
+# memory.nix links ~/memory to), so both spellings are checked.
+# Writes through the shell (cat > etc.) bypass Write, so Bash is covered too.
 payload=$(cat)
 tool_name=$(printf '%s' "$payload" | jq -r '.tool_name // ""')
 home="${HOME:-/Users/$(whoami)}"
@@ -24,15 +24,15 @@ ask() {
   exit 0
 }
 
-reason="~/memory/ への書き込みは user の承認が要る。永続メモリは最後の置き場であり、
-skill（reference/ を含む）・リポの context/ に書き場があるならそちらが正本になる。
-memory-write スキルを読み、要否の判断軸（そこにしか無いか・行動を変えるか）と
-書式を確認したうえで、user に提案して承認を得ること。"
+reason="Writing to ~/memory/ requires the user's approval. Persistent memory is the last resort;
+if a skill (including reference/) or the repo's context/ has a place for it, that is the source of truth.
+Read the memory-write skill, check the criteria for whether it is needed (is it nowhere else, does
+it change behavior) and the format, then propose it to the user and get approval."
 
 if [ "$tool_name" = "Bash" ]; then
   cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
-  # 読み取り（cat / grep / ls）は素通しし、書き込み側のみ捕捉する。
-  # 宛先がディレクトリそのもの（cp a.md $HOME/memory）でも末尾の / が無いだけで漏れないよう、語尾も見る
+  # Let reads (cat / grep / ls) through and catch only the writing side.
+  # The end of the word is checked too, so a destination that is the directory itself (cp a.md $HOME/memory) does not slip through just for lacking a trailing /
   printf '%s' "$cmd" | grep -Eq '(>>?|tee|cp|mv|install|rm|sed -i|perl -pi)[^|&;]*(/memory(/|[[:space:]"'"'"']|$)|~/memory)' || exit 0
   ask "$reason"
 fi

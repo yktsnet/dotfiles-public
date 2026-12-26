@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# aiagent.sh の _aiagent_wt_clean が、未コミットの変更が無い worktree は消してよいと返し、
-# 残っていれば消さずに失敗で返すことを確かめる。
+# Check that _aiagent_wt_clean in aiagent.sh reports a worktree with no uncommitted changes as
+# removable, and fails without removing it when changes remain.
 #
 #   bash .claude/hooks/tests/aiagent-wt-clean.test.sh
 SRC="${1:-$(dirname "$0")/../../../home-manager/modules/zsh/functions/aiagent.sh}"
@@ -20,21 +20,21 @@ run() {
   ' _ "$SRC" "$wt" 2>&1
 }
 
-check() { # check <名前> <出力に含まれるべき文字列>
+check() { # check <name> <string the output must contain>
   if printf '%s' "$out" | grep -qF -- "$2"; then printf 'ok   %s\n' "$1"; else printf 'FAIL %s\n' "$1"; printf '%s\n' "$out"; fails=$((fails + 1)); fi
 }
 
 out=$(run)
-check "未コミットの変更が無ければ消してよい" "rc=0"
+check "removable without uncommitted changes" "rc=0"
 
 printf 'x\n' >"$wt/dirty.txt"
 out=$(run)
-check "未コミットの変更が残っていれば消さない" "rc=1"
-check "残っている変更を示す" "dirty.txt"
+check "not removed with uncommitted changes" "rc=1"
+check "shows the remaining changes" "dirty.txt"
 
 if [ "$fails" -eq 0 ]; then
-  echo "すべて通過"
+  echo "all passed"
 else
-  echo "失敗 ${fails} 件"
+  echo "failed: ${fails}"
   exit 1
 fi

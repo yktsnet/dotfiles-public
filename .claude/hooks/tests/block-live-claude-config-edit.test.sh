@@ -1,81 +1,81 @@
 #!/usr/bin/env bash
-# block-live-claude-config-edit.sh にペイロードを流して deny/allow を確かめる。
-# 実際の書き込みは行わない。判定が「配布先パスがどこかにある」だけで発火して
-# いた頃、本文中の `<timestamp>` の `>` をリダイレクトと誤認して正本側の編集まで
-# 拒否していた。そのクラスの誤爆と、対応する見逃しを固定する。
+# Feed payloads to block-live-claude-config-edit.sh and check deny/allow.
+# Nothing is actually written. When the check fired on "a deployed path appears somewhere",
+# it mistook the `>` of a `<timestamp>` in the body for a redirect and denied even edits on
+# the source side. Pin that class of false positive and the corresponding misses.
 #
 #   bash .claude/hooks/tests/block-live-claude-config-edit.test.sh
 HOOK="${1:-$(dirname "$0")/../block-live-claude-config-edit.sh}"
-L="$HOME/.claude"          # 配布先（Nix 管理・直接編集は拒否）
-D="/work/dotfiles-public/.claude" # 正本（編集してよい）
+L="$HOME/.claude"          # deployed (Nix-managed; direct edits are denied)
+D="/work/dotfiles-public/.claude" # source (may be edited)
 fails=0
 
-run() { # run <期待 deny|allow> <説明> <コマンド>
+run() { # run <expected deny|allow> <description> <command>
   local want="$1" desc="$2" cmd="$3" got
   if jq -n --arg c "$cmd" '{tool_name:"Bash",tool_input:{command:$c}}' | bash "$HOOK" | grep -q '"deny"'; then got=deny; else got=allow; fi
   if [ "$got" = "$want" ]; then
     printf '  ok   %-5s %s\n' "$got" "$desc"
   else
-    printf '  FAIL %-5s (期待 %s) %s\n' "$got" "$want" "$desc"; fails=$((fails + 1))
+    printf '  FAIL %-5s (want %s) %s\n' "$got" "$want" "$desc"; fails=$((fails + 1))
   fi
 }
 
-check() { # check <tool> <file_path> <期待>
+check() { # check <tool> <file_path> <expected>
   local got
   if jq -n --arg t "$1" --arg f "$2" '{tool_name:$t,tool_input:{file_path:$f}}' | bash "$HOOK" | grep -q '"deny"'; then got=deny; else got=allow; fi
   if [ "$got" = "$3" ]; then
     printf '  ok   %-5s %s %s\n' "$got" "$1" "$2"
   else
-    printf '  FAIL %-5s (期待 %s) %s %s\n' "$got" "$3" "$1" "$2"; fails=$((fails + 1))
+    printf '  FAIL %-5s (want %s) %s %s\n' "$got" "$3" "$1" "$2"; fails=$((fails + 1))
   fi
 }
 
-echo "== Bash: 止める =="
-run deny "リダイレクトで settings.json を上書き" "echo x > $L/settings.json"
-run deny "追記リダイレクト"                      "echo x >> $L/CLAUDE.md"
-run deny "クォート付きリダイレクト"              "echo x > \"$L/settings.json\""
-run deny "\$HOME 表記のリダイレクト"             'cat > "$HOME/.claude/settings.json" <<EOF
+echo "== Bash: deny =="
+run deny "overwrite settings.json by redirect" "echo x > $L/settings.json"
+run deny "append redirect"                      "echo x >> $L/CLAUDE.md"
+run deny "quoted redirect"              "echo x > \"$L/settings.json\""
+run deny "redirect spelled with \$HOME"             'cat > "$HOME/.claude/settings.json" <<EOF
 {}
 EOF'
-run deny "ヒアドキュメントを配布先へ流し込む"    "cat <<'EOF' > $L/hooks/new.sh
+run deny "heredoc into the deployed dir"    "cat <<'EOF' > $L/hooks/new.sh
 #!/bin/sh
 EOF"
-run deny "sed -i でフックを書き換え"             "sed -i 's/a/b/' $L/hooks/foo.sh"
+run deny "rewrite a hook with sed -i"             "sed -i 's/a/b/' $L/hooks/foo.sh"
 run deny "perl -pi -e"                           "perl -pi -e 's/a/b/' $L/CLAUDE.md"
-run deny "cp で skills へ配置"                   "cp /tmp/SKILL.md $L/skills/bar/SKILL.md"
-run deny "install で配置"                        "install -Dm644 /tmp/x $L/hooks/x.sh"
-run deny "ln -sf で差し替え"                     "ln -sf /tmp/x $L/skills/foo"
-run deny "パイプ先の tee"                        "cat /tmp/a | tee $L/settings.json"
-run deny "mkdir で skills にディレクトリ作成"    "mkdir -p $L/skills/newskill"
-run deny "agents/ へリダイレクト"                "echo x > $L/agents/new.md"
-run deny "rm -rf で skills を消す"               "rm -rf $L/skills/bar"
-run deny "&& の後ろで rm -rf（末尾スラッシュなし）" "cd /tmp && rm -rf $L/hooks"
-run deny "シェルにヒアドキュメントで削除させる"  "bash <<'EOF'
+run deny "cp into skills"                   "cp /tmp/SKILL.md $L/skills/bar/SKILL.md"
+run deny "place with install"                        "install -Dm644 /tmp/x $L/hooks/x.sh"
+run deny "replace with ln -sf"                     "ln -sf /tmp/x $L/skills/foo"
+run deny "tee after a pipe"                        "cat /tmp/a | tee $L/settings.json"
+run deny "mkdir a directory in skills"    "mkdir -p $L/skills/newskill"
+run deny "redirect into agents/"                "echo x > $L/agents/new.md"
+run deny "rm -rf in skills"               "rm -rf $L/skills/bar"
+run deny "rm -rf after && (no trailing slash)" "cd /tmp && rm -rf $L/hooks"
+run deny "delete via heredoc fed to a shell"  "bash <<'EOF'
 rm -rf $L/hooks
 EOF"
 
-echo "== Bash: 通す =="
-run allow "配布先を読むだけ"                     "cat $L/settings.json"
-run allow "2>/dev/null 付きの読み取り"           "cat $L/settings.json 2>/dev/null"
-run allow "配布先を head で読む"                 "head -20 $L/settings.json"
-run allow "配布先を ls"                          "ls $L/skills/"
-run allow "配布先を含む find"                    "find $L/skills -name SKILL.md"
-run allow "配布先のパスを grep の引数に書く"     "grep -rn '$L/hooks/' ."
-run allow "配布先と正本を diff"                  "diff $L/settings.json $D/settings.json"
-run allow "配布先から正本へ差分を取る"           "diff -r $L/skills $D/skills"
-run allow "正本側を sed -i で編集"               "sed -i 's/a/b/' $D/settings.json"
-run allow "正本側へリダイレクト"                 "echo x > $D/hooks/foo.sh"
-run allow "本文に配布先パスが混じる python"      "python3 - <<'PY'
+echo "== Bash: allow =="
+run allow "only read the deployed file"                     "cat $L/settings.json"
+run allow "read with 2>/dev/null"           "cat $L/settings.json 2>/dev/null"
+run allow "read the deployed file with head"                 "head -20 $L/settings.json"
+run allow "ls the deployed dir"                          "ls $L/skills/"
+run allow "find including the deployed dir"                    "find $L/skills -name SKILL.md"
+run allow "deployed path as a grep argument"     "grep -rn '$L/hooks/' ."
+run allow "diff deployed against source"                  "diff $L/settings.json $D/settings.json"
+run allow "diff from deployed to source"           "diff -r $L/skills $D/skills"
+run allow "edit the source with sed -i"               "sed -i 's/a/b/' $D/settings.json"
+run allow "redirect into the source"                 "echo x > $D/hooks/foo.sh"
+run allow "python with a deployed path in the body"      "python3 - <<'PY'
 import pathlib
 p = pathlib.Path('.claude/skills/sops-secrets/SKILL.md')
 s = p.read_text()
 s = s.replace('\`$L/hooks/foo.sh\` が残す', '例外はない')
 p.write_text(s)
 PY"
-run allow "配布先を語る文書を正本へ書く"         "cat > $D/docs.md <<'EOF'
+run allow "write a source doc that mentions the deployed dir"         "cat > $D/docs.md <<'EOF'
 $L/hooks/ は home-manager が配る複製。install / cp / mv で直接触らない。
 EOF"
-run allow "配布先を語るコミットメッセージ"       "git commit -F - <<'EOF'
+run allow "commit message that mentions the deployed dir"       "git commit -F - <<'EOF'
 fix(hooks): $L/hooks/ の複製を配り直す
 
 rm -rf + cp でデプロイされるため、$L/settings.json は直接編集しない。
@@ -91,5 +91,5 @@ check Write "$D/hooks/x.sh"               allow
 check Edit  "$L/projects/foo/memory/x.md" allow
 check Edit  "$L/agents/x.md"              deny
 
-if [ "$fails" -eq 0 ]; then echo "全て期待どおり"; else echo "FAIL $fails 件"; fi
+if [ "$fails" -eq 0 ]; then echo "all as expected"; else echo "FAIL: $fails"; fi
 exit $((fails > 0))

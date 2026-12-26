@@ -1,80 +1,80 @@
 ---
 name: module-dev
-description: OSS モジュール型リポ（ポートフォリオ兼実用）の設計標準。新しいモジュールリポを始めるとき、既存リポにモジュールを追加するとき、配布形態（レジストリ / clone）やデモ方式を決めるときに使用する。
+description: Design standard for OSS module-style repos (モジュール型リポ; portfolio and practical use). Use when starting a new module repo, adding a module to an existing repo, or deciding the distribution form (registry / clone) or demo method.
 disable-model-invocation: true
 ---
 
 # module-dev
 
-OSS モジュール型リポ（ポートフォリオ兼実用）の設計規範。新規リポの型決め・モジュール追加・配布形態やデモ方式の判断に適用する。
+Design norms for OSS module-style repos (portfolio and practical use). Apply them to choosing a new repo's type, adding modules, and judging distribution form and demo method.
 
 ---
 
-## 1. リポの型を決める
+## 1. Decide the repo's type
 
-正体を「汎用部分 + 固有部分」に分離して一文で定義する。固有部分の実資産（実クライアントのテンプレート・実データ・本番パラメータ）はリポに置かない。
+Separate what it really is into "generic part + specific part" and define it in one sentence. Do not put the real assets of the specific part (real clients' templates, real data, production parameters) in the repo.
 
-型は次の手順で判定する。
+Determine the type by the following steps.
 
 ```
-汎用部分は利用者のビルド・実行環境に取り込まれるか？ ── yes → 組み込み型
-   └ no（利用者は読んで自分の文脈へ写す）
-      提示するのは再利用できる機械か、問いと検証の作法か ── 機械 → ツールキット型
-                                            └ 作法 → 研究型
+Is the generic part pulled into the user's build or runtime environment? ── yes → embedded type
+   └ no (the user reads it and transfers it into their own context)
+      Is what you present a reusable machine, or a method for questions and verification? ── machine → toolkit type
+                                                                                        └ method → research type
 ```
 
-1問目は import / require されるかどうかという客観的な事実で決まるため、通常は割れない。割れやすいのは2問目、ツールキット型と研究型の境目である。
+The first question is decided by the objective fact of whether it is imported / required, so it normally does not split. What tends to split is the second, the boundary between toolkit and research types.
 
-**ツールキット型 / 研究型のリトマス試験**（迷ったらこちらで決める）: パラメータやデータを全部外部注入・設定に追い出しても、リポ単体で「動く機械」としての価値が残るか。残るなら機械が主役のツールキット型。残らないなら、つまり外部から注入されるのが答えそのものであり機械はそれを出すための手段でしかないなら、作法が主役の研究型になる。
+**Litmus test for toolkit / research types** (if unsure, decide with this): even if all parameters and data are pushed out to external injection and settings, does the value of "a working machine" remain in the repo alone? If it remains, it is a toolkit type where the machine is the star. If it does not, meaning that what is injected from outside is the answer itself and the machine is only a means to produce it, it is a research type where the method is the star.
 
-型は3つ。
+There are three types.
 
-| 型 | 汎用部分 / 固有部分 | 配布 |
+| Type | Generic part / specific part | Distribution |
 |---|---|---|
-| **組み込み型** | 利用者のビルド・実行環境に取り込まれる package / 検証フィールドとしての自分の実プロジェクト | レジストリ公開（JS → npm、Python → PyPI）。組み込まれる以上これが必須 |
-| **ツールキット型** | ドメイン語彙を含まない機械（`packages/`）/ ドメイン適用例（`examples/<domain>/`、架空データのみ） | clone リファレンス |
-| **研究型** | 検証の枠組み・作法（問いと手法） / 答え（パラメータ・対応表・成績）は Env / 設定の外部注入でリポ外 | clone リファレンス |
+| **Embedded type** | A package pulled into the user's build or runtime environment / your own real project as the proving field | Published to a registry (JS → npm, Python → PyPI). This is mandatory since it is embedded |
+| **Toolkit type** | A machine with no domain vocabulary (`packages/`) / domain application examples (`examples/<domain>/`, fictional data only) | Clone reference |
+| **Research type** | The framework and method of verification (questions and techniques) / the answers (parameters, mapping tables, results) are injected externally via Env / settings, outside the repo | Clone reference |
 
-- **clone リファレンスが既定**。レジストリ公開は versioning・後方互換・英語 doc の継続コストを伴うため、組み込み型である場合か利用者が現れた場合にのみ払う。
-- 言語はドメインのエコシステムに従う。「npm が標準」「pip が標準」という決め方をしない。
+- **Clone reference is the default.** Publishing to a registry carries the continuing cost of versioning, backward compatibility, and English docs, so pay it only for the embedded type or when users appear.
+- Language follows the domain's ecosystem. Do not decide by "npm is standard" or "pip is standard".
 
-#### README の Type A/B/C との関係
+#### Relation to README Type A/B/C
 
-`repo-ship/reference/readme.md` §1 の Type A/B/C（README の書き方を決める分類）と、本節の組み込み型・ツールキット型・研究型（設計と配布形態を決める分類）は、別々に判定するものではなく、片方が決まればもう片方はおおむね決まる（機械的な1対1対応ではない）。組み込み型は利用者のビルドに取り込まれることが定義そのものなので、ほぼ必然的に Type B（利用保証型）になる。研究型は「問いと検証結果」自体が主張であり、Type C（実験型・Lab）の「測ったらこうだった」という主張とそのまま重なる。幅があるのはツールキット型で、機械を実際に使わせることが主張の中心なら Type B、実利用者を想定せず「この機械を作れたこと」自体が主張のポートフォリオなら Type A になる。組み込み型・ツールキット型・研究型はコードを書く前の設計段階で `module-dev` が決め、構造と配布形態を規定する。Type A/B/C は動くコードができてから `repo-ship` の scaffold 段が `reference/readme.md` の §1・§3 を使って判定する（コードがない段階では判定できない）。両者が食い違った場合は、先に決まり構造にまで反映されている本節側の型を優先し、Type A/B/C 側をそれに合わせて訂正する。
+The Type A/B/C of `repo-ship/reference/readme.md` §1 (a classification deciding how to write the README) and the embedded, toolkit, and research types of this section (a classification deciding design and distribution form) are not judged separately; once one is decided the other is mostly decided (not a mechanical one-to-one correspondence). Being pulled into the user's build is the very definition of the embedded type, so it is almost necessarily Type B (guaranteed-use type). For the research type, "the question and verification results" themselves are the claim, which overlaps exactly with the "measuring showed this" claim of Type C (experimental type, Lab). Where there is range is the toolkit type: if having people actually use the machine is central to the claim, Type B; if it is a portfolio that assumes no real users and whose claim is "I could build this machine", Type A. The embedded, toolkit, and research types are decided by `module-dev` at the design stage before writing code and govern structure and distribution form. Type A/B/C is judged by the scaffold stage of `repo-ship` using §1 and §3 of `reference/readme.md` after working code exists (it cannot be judged with no code). If the two disagree, give priority to this section's type, which was decided first and is already reflected in the structure, and correct Type A/B/C to match.
 
-## 2. 構造
+## 2. Structure
 
 ```
 repo/
-├── packages/ (or src/)   # 汎用部分。ドメイン語彙なし
+├── packages/ (or src/)   # Generic part. No domain vocabulary
 │   └── <module>/
-│       ├── cli.*         # モジュールごとに CLI 入口（デモと検証を兼ねる）
-│       └── demo.tape     # VHS 台本（同梱してデモを再現可能に保つ）
-├── tests/                # src をミラー配置
-└── examples/<domain>/    # 適用例（架空・中立データのみ）
+│       ├── cli.*         # CLI entry per module (serves as both demo and verification)
+│       └── demo.tape     # VHS script (bundled to keep the demo reproducible)
+├── tests/                # Mirrors the layout of src
+└── examples/<domain>/    # Application examples (fictional, neutral data only)
 ```
 
-- 外部依存（DB・外部 API・変換サービス・時刻）は直接 import せず引数・factory で注入する。テストは fake で回す。
-- 汎用部分は組み立て側（app）を import しない。一方向依存を守れば、後のレジストリ切り出しはディレクトリ移動程度で済む。
-- MVP の完成条件（DoD）は「実利用者が1日使える」×「第三者が価値を 30 秒で理解できる」から逆算し、PLAN.md に列挙する。
+- External dependencies (DB, external APIs, conversion services, time) are not imported directly but injected by argument or factory. Tests run with fakes.
+- The generic part does not import the assembling side (app). Keeping the dependency one-way means a later registry extraction is about as much as moving directories.
+- Derive the MVP's definition of done (DoD) backward from "a real user can use it for a day" × "a third party understands its value in 30 seconds", and enumerate it in PLAN.md.
 
-### 境界の切り方
+### How to cut boundaries
 
-「ドメイン語彙」は、変数名・型名・設定キーに業界固有の用語がそのまま現れているかで見分ける。`patientId` や `claim_status` はドメイン語彙、`itemId` や `state` は一般語彙である。判断に迷うのは、一般語彙に見えて業界の慣習を前提にした名前（`approvalWindow` が特定業界の承認フローの日数を指している、等）で、こうした名前は呼び出し元の文脈まで読んで判断する。
+Distinguish "domain vocabulary" by whether industry-specific terms appear as is in variable names, type names, and config keys. `patientId` and `claim_status` are domain vocabulary; `itemId` and `state` are general vocabulary. What is hard to judge are names that look like general vocabulary but presume industry practice (`approvalWindow` referring to the number of days of a particular industry's approval flow, etc.); judge these by reading as far as the caller's context.
 
-汎用側に置くか固有側に置くか迷ったら、固有側に置く。汎用側に置いたものを後で固有側へ剥がすコストは高い（呼び出し元・テスト・ドキュメントを含めた再設計になる）一方、固有側にあるものを汎用側へ引き上げるコストは低い（実装を1つ動かしたまま関数を抽出するだけで済む）。この非対称性から、判断が確定するまでは固有側に留めておく。
+If unsure whether to put something on the generic or specific side, put it on the specific side. Peeling something placed on the generic side back to the specific side later is costly (a redesign including callers, tests, and documents), while lifting something from the specific side to the generic side is cheap (just extract a function while keeping one implementation running). Because of this asymmetry, keep it on the specific side until the judgment is settled.
 
-モジュールを分けるのは、同じ抽象に対する実装が2つ以上そろってからにする。1つしか実装が無い抽象を先に切り出すと、抽出したインタフェースが実際の2つ目の使われ方に合わず、結局作り直すことになる。
+Split into a module only once two or more implementations of the same abstraction exist. If you cut out an abstraction with only one implementation first, the extracted interface will not fit the actual second way of use, and you end up remaking it.
 
-## 3. デモ
+## 3. Demo
 
-- **常設 URL は作らない**。モジュール = VHS GIF（`.tape` 同梱、`vhs <tape>` で再生成）、アプリ = 一発起動（依存の要らないワンライナーを優先。無理なら `docker compose up` 等）+ 画面録画 GIF。
-- 機密・エッジ・実データは映さない。データソースの再配布規約にも注意（数行の提示は de minimis）。
-- 成績・実測値をデモで実績として語らない（中立パラメータのデモ結果は本番と無関係）。
-- セットアップ手順は各言語の標準ツール（venv+pip / npm）を正とし、Nix は任意ショートカットとして触れるだけにする（Nix 外の利用者が大多数）。
+- **Do not make a permanent URL.** Module = VHS GIF (`.tape` bundled, regenerated with `vhs <tape>`); app = one-shot startup (prefer a one-liner needing no dependencies. If impossible, `docker compose up`, etc.) + screen recording GIF.
+- Do not show secrets, edge, or real data. Also watch the redistribution terms of data sources (showing a few rows is de minimis).
+- Do not present scores or measured values in a demo as achievements (demo results with neutral parameters have nothing to do with production).
+- Treat each language's standard tools (venv+pip / npm) as canonical for setup steps, and only mention Nix as an optional shortcut (most users are outside Nix).
 
-## 4. 既存リポへのモジュール追加を判断する
+## 4. Deciding on adding a module to an existing repo
 
-新しいモジュールを既存リポに足すか、新しいリポを立てるかは、汎用部分の配布単位で判断する。既存リポと同じ配布単位（同じレジストリパッケージ・同じ clone リファレンス）で公開して困らないなら既存リポに足す。配布単位が変わる（例: 既存は npm パッケージ、新モジュールは別言語のツールキット）なら新しいリポを立てる。
+Whether to add a new module to an existing repo or start a new repo is judged by the distribution unit of the generic part. If publishing it in the same distribution unit as the existing repo (same registry package, same clone reference) causes no trouble, add it to the existing repo. If the distribution unit changes (e.g. the existing one is an npm package and the new module is a toolkit in another language), start a new repo.
 
-既存リポの型に合わないモジュールを足したくなった場合は、足さない。研究型のリポにツールキット型のモジュールを足すと、リポの主張（問いと検証結果が本体）が崩れる。型が合わないモジュールは、そのモジュール単体で新しいリポとして独立させる。
+If you want to add a module that does not fit the existing repo's type, do not add it. Adding a toolkit-type module to a research-type repo breaks the repo's claim (the question and verification results are the main body). A module whose type does not fit is made independent as a new repo on its own.

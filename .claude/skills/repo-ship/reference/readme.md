@@ -1,174 +1,174 @@
-# readme：README を書く
+# readme: write the README
 
-README の基準と手順を持つ。目的は README を一律のテンプレートに揃えることではなく、**各リポの README をそれぞれ筋の通った1本の主張にする**こと。筋が通っているとは、コアメッセージ（ひとことで何のリポか）→ ターゲット（誰に向けるか）→ アウトライン（それが最も伝わる H2 構成）が一直線につながっていること。固定の必須セクションは置かず、種別ごとの下限だけを決める。
+This holds the criteria and procedure for READMEs. The goal is not to fit READMEs to a uniform template but to **make each repo's README a single coherent claim of its own**. Coherent means that core message (what the repo is, in a phrase) → target (whom it is for) → outline (the H2 structure that conveys it best) connect in a straight line. Set no fixed required sections; decide only the minimum per type.
 
-中身（アーキテクチャ・技術選定・判断）が固まった publish 前に走らせる。保証台帳（`docs/guarantees/`）があれば README からリンクする。
+Run it before publish, when the content (architecture, technology choices, decisions) has settled. If there is a guarantee ledger (`docs/guarantees/`), link to it from the README.
 
-考える順序は次のとおり。下限は満たすべき観点であって、H2 の並びや名前を固定しない。
-
-```
-種別判定（Type A / B / C）
-   └─ 下限：必ず満たす観点（順序を持たない）
-        └─ コアメッセージ ＋ ターゲット（リポごとに決める）
-             └─ アウトライン（H2 の順序・命名・厚み）
-```
-
-## 1. 素材を集め、種別を判定する
-
-README は創作でなく**既にあるものの集約**。書く前に読む。
-
-- リポのコード・ディレクトリ構成（実際の構造・データフロー）
-- `PLAN.md` / `JUDGE.md`（あれば。統合ソースで、後で削除する。§6）
-- `context/structure.md` / `context/conventions.md`（設計の意図。残す）
-- `.github/workflows/`（CI/Deploy バッジ・デプロイ方式）
-- 既存 README（あれば差分更新。良い記述は壊さない）
-
-種別を判定する。
+The order of thinking is as follows. The minimum is viewpoints to meet and does not fix the H2 order or names.
 
 ```
-使わせる？ ── yes → Type B（利用保証型）
-   └ no（読ませる）
-      証拠はコード？数字？ ── コード → Type A（実証型）
-                            └ 数字 → Type C（実験型・Lab）
+Type judgment (Type A / B / C)
+   └─ Minimum: viewpoints that must be met (no order)
+        └─ Core message + target (decided per repo)
+             └─ Outline (H2 order, naming, thickness)
 ```
 
-| | **Type A: 実証型** | **Type C: 実験型（Lab）** | **Type B: 利用保証型** |
+## 1. Gather material and judge the type
+
+A README is not creation but **aggregation of what already exists**. Read before writing.
+
+- The repo's code and directory structure (the actual structure and data flow)
+- `PLAN.md` / `JUDGE.md` (if present; integration sources, deleted later. §6)
+- `context/structure.md` / `context/conventions.md` (design intent. Keep)
+- `.github/workflows/` (CI/Deploy badges, deploy method)
+- The existing README (if present, update by diff. Do not break good descriptions)
+
+Judge the type.
+
+```
+Have people use it? ── yes → Type B (guaranteed-use type)
+   └ no (have them read it)
+      Is the evidence code or numbers? ── code → Type A (demonstration type)
+                                      └ numbers → Type C (experimental type, Lab)
+```
+
+| | **Type A: demonstration type** | **Type C: experimental type (Lab)** | **Type B: guaranteed-use type** |
 |---|---|---|---|
-| 性格 | 「やってみた／移行を実践した」サンプル・ポートフォリオ | 問いと実測結果が本体の実験リポ | 第三者が導入して使えると保証されたツール／ライブラリ |
-| 主張の型 | 「**作れた**」 | 「**分かった**」 | 「**使える**」 |
-| 読者の既定 | コードと設計判断を読む人 | 結果と方法を読む人（追試する人は第二読者） | 動かして組み込む人 |
-| 再現性 | 不要（見れば分かる） | **生命線**（シード・素材固定が主張の担保） | 保証の一部 |
-| 構成の論理 | 課題 → 解決 → 判断の根拠 | 問い → 方法 → **結果** → 考察 → 追試 | 導入 → 使い方 → 設定 → 制約 |
+| Character | Sample/portfolio of "I tried it / practiced a migration" | Experimental repo whose body is a question and measured results | Tool/library that third parties are guaranteed to be able to install and use |
+| Form of claim | "**Could build it**" | "**Found out**" | "**Can use it**" |
+| Default reader | Someone who reads code and design decisions | Someone who reads results and method (replicators are secondary readers) | Someone who runs and integrates it |
+| Reproducibility | Unnecessary (visible by looking) | **Lifeline** (fixed seeds and materials back the claim) | Part of the guarantee |
+| Logic of structure | Problem → solution → grounds for decisions | Question → method → **results** → discussion → replication | Installation → usage → configuration → constraints |
 
-A と C で迷ったら次で決める。**結果の数字を全部消してもリポの価値が残るなら A、残らないなら C。** 結論が作る前から分かっていたなら A、測るまで分からなかったなら C。
+If unsure between A and C, decide by the following. **If the repo's value remains after erasing all result numbers, it is A; if not, C.** If the conclusion was known before building, A; if unknown until measured, C.
 
-## 2. 下限を満たす
+## 2. Meet the minimum
 
-順序なしのチェックリスト。すべて満たせば、H2 の切り方・並べ方・命名は自由。
+An unordered checklist. If all are met, how to cut, order, and name H2s is free.
 
 **Type A**
-- コアメッセージが H1 直下に1文である
-- 動かす手順がある（コピペで動く）
-- 実証の本体が「課題 → 解決」で語られている
-- 技術選定に Why がある
-- スコープが明示されている（何に特化し／何をやらないか）
+- A one-sentence core message directly under H1
+- Steps to run it (works by copy-paste)
+- The body of the demonstration is told as "problem → solution"
+- Technology choices have a Why
+- Scope is stated (what it specializes in / what it does not do)
 
 **Type B**
-- コアメッセージが H1 直下に1文である
-- 導入手順（Installation / Quick Start）と最小の使用例（Usage）がある
-- 設定・API など使うための参照情報がある
-- スコープが明示されている（対応範囲／非対応）
+- A one-sentence core message directly under H1
+- Installation steps (Installation / Quick Start) and a minimal usage example (Usage)
+- Reference information for using it, such as configuration and API
+- Scope is stated (supported / unsupported range)
 
 **Type C**
-- コアメッセージ（**問い**）が H1 直下に1文である
-- **結果が README 本文にある**（表・数値。リンク先送りにしない）
-- 方法の要約がある（全文は docs/ へ退避してよい）
-- 追試手順がある。保証は「同じ手順・シード・素材版で同じ数字が出ることは設計している。それ以外は保証しない」と書く。台帳（`docs/guarantees/`）があればリンクする
-- スコープが明示されている（何を測り、何を測らないか）
+- A one-sentence core message (**the question**) directly under H1
+- **Results are in the README body** (tables, numbers. Do not defer to links)
+- There is a summary of the method (the full text may be moved to docs/)
+- There are replication steps. Write the guarantee as 「同じ手順・シード・素材版で同じ数字が出ることは設計している。それ以外は保証しない」. If there is a ledger (`docs/guarantees/`), link to it
+- Scope is stated (what is measured and what is not)
 
-Type C には課題→解決ナラティブも、技術選定の Why の本文掲載も要らない（測定装置の選定理由は docs/ で足りる）。
+Type C needs neither a problem→solution narrative nor the Why of technology choices in the body (the reason for selecting measuring instruments is enough in docs/).
 
-## 3. コアメッセージとターゲットを決める
+## 3. Decide the core message and target
 
-**コアメッセージ**は README 全体の背骨になる1文。
+The **core message** is the one sentence that forms the backbone of the whole README.
 
-- 主語は「このリポは」（または相当する主部）
-- 「**何を解決する／実証する／問う**」＋「**どういう手段で**」を含める
-- 自慢の形容詞（"高速""モダン"）と機能の単純列挙を使わない
-- **そのまま H1 直下の概要1〜2行に一致させる**
+- The subject is 「このリポは」 (or an equivalent subject phrase)
+- Include "**what it solves / demonstrates / asks**" + "**by what means**"
+- Do not use boastful adjectives ("fast", "modern") or a plain enumeration of features
+- **Make it match as is the 1–2 line overview directly under H1**
 
-例（Type A）：「レガシーな WinForms 業務アプリを `.NET 8 + React` へ段階的に移行し、AI 自然言語インターフェース追加までの解体・再構成プロセスを実践するサンプル」
-例（Type C）：「冒頭の定義文を消された Wikipedia 記事がどの記事名に対応するかを、係数固定の数式・再学習する GBDT・LLM 再判定の組み合わせで解き、コーパスを引き直しても当て続けられるかを実測するベンチマーク」
+Example (Type A): 「レガシーな WinForms 業務アプリを `.NET 8 + React` へ段階的に移行し、AI 自然言語インターフェース追加までの解体・再構成プロセスを実践するサンプル」
+Example (Type C): 「冒頭の定義文を消された Wikipedia 記事がどの記事名に対応するかを、係数固定の数式・再学習する GBDT・LLM 再判定の組み合わせで解き、コーパスを引き直しても当て続けられるかを実測するベンチマーク」
 
-**ターゲット**は1つ選ぶ。下限は変えず、何を厚く・何を先頭に・どう命名するかをターゲットで決める。
+Choose one **target**. Do not change the minimum; decide by target what to make thick, what to put first, and how to name.
 
-| 軸 | 例 | 構成で変わること |
+| Axis | Examples | What changes in structure |
 |---|---|---|
-| 習熟度 | ジュニア／ミドル／シニア | Quick Start の丁寧さ、前提の省略可否 |
-| 職種・レイヤー | フロント／バック／インフラ／特定ドメイン | Architecture と Tech Stack のどちらを厚くするか |
-| 技術利用者 | 技術を使う人向けか、成果物を使う人向けか | 利用例・API を出すか、設計思想を出すか |
+| Skill level | Junior / middle / senior | Thoroughness of Quick Start, whether prerequisites can be omitted |
+| Role or layer | Front / back / infra / specific domain | Whether to thicken Architecture or Tech Stack |
+| Technology user | For people who use the technology, or who use the product | Whether to show usage examples and API, or design philosophy |
 
-## 4. アウトラインを組んで書く
+## 4. Build the outline and write
 
-下限を満たしたうえで、コアメッセージとターゲットから H2 を選ぶ。**H2 の順序・命名・分割は固定しない。**
+With the minimum met, choose H2s from the core message and target. **Do not fix the order, naming, or splitting of H2s.**
 
-| 素材 | 内容 | 向く種別 |
+| Material | Content | Suited types |
 |---|---|---|
-| Overview | 目的・背景・デモ URL | A / B / C |
-| Architecture | 構成図（Mermaid）・データフロー。文章より図 | A / B |
-| Before / After | 移行前の課題と移行後の構造 | A |
-| Results | 実測結果の表・グラフと読み方 | C |
-| Method | タスク定義・測定手順の要約 | C |
-| Tech Stack | 技術名＋選定理由（**Reason 列必須**） | A / B |
-| Design Decisions | JUDGE.md から統合した選定根拠 | A / B / C |
-| Usage / API | 使用例・エンドポイント・設定 | B |
-| Reproduce | 追試手順（シード・素材版の固定） | C |
-| Scope | Focus と Out-of-Scope | A / B / C |
-| Deploy | デプロイ方式の概要のみ | 公開アプリのみ |
-| Comparison | 姉妹リポ・既存手法との比較 | A / C |
-| Directory Structure | ツリー形式。主要ファイルにコメント | A / B |
+| Overview | Purpose, background, demo URL | A / B / C |
+| Architecture | Diagram (Mermaid), data flow. Diagram over prose | A / B |
+| Before / After | Problems before migration and structure after | A |
+| Results | Tables and graphs of measured results and how to read them | C |
+| Method | Task definition, summary of measurement procedure | C |
+| Tech Stack | Technology name + reason for choice (**Reason column required**) | A / B |
+| Design Decisions | Grounds for choices integrated from JUDGE.md | A / B / C |
+| Usage / API | Usage examples, endpoints, configuration | B |
+| Reproduce | Replication steps (fixed seeds and material versions) | C |
+| Scope | Focus and Out-of-Scope | A / B / C |
+| Deploy | Only an overview of the deploy method | Public apps only |
+| Comparison | Comparison with sibling repos or existing methods | A / C |
+| Directory Structure | Tree form. Comments on main files | A / B |
 
-書き方の決まり:
+Writing rules:
 
-- **言語**: 見出し H1〜H3 は英語、本文・H4 以降・表の中身は日本語
-- **文体**: 本文・箇条書き・`docs/` は「である」調で統一する（`jp-writing` の文体の節）。箇条書きの太字の見出し語の後ろは半角の `: ` で区切る
-- **H1 直下**: CI バッジ（自動デプロイがあるリポのみ Deploy バッジも）とコアメッセージの概要1〜2行
-- **動かす手順**: 最短で動く経路を先に書く。前提の少ない経路（依存不要・ワンライナー）を優先し、言語ランタイムの個別導入は Local Development へ分ける。Prerequisites は実際に要るものだけ。Type C では追試手順がこの位置に来る。大きな素材の取得が要るならサイズと取得先を書き、結果だけ読む人が踏まない導線（生成済みデータの Releases 添付など）を用意する
-- **Tech Stack**: `| Layer | Technology | Reason |` の表で、なぜそれかまで書く
-- **図**: Mermaid をインラインで埋め、SVG に焼かない。描くかどうかと描き方は `mermaid-diagram` Skill に従う（Architecture 節を書く前に「描かない判断」を必ず通す）。画像は `src/` か `docs/` に置いて相対パスで参照し、外部ホスティングに依存しない
-- **Deploy**: デプロイ方式の概要とデモ URL だけ。Secrets 一覧・初回セットアップ・サーバー側設定は書かない（`cicd.md` と運用ドキュメントの管轄）
-- **Secrets**: ドメイン実値・Tunnel UUID 等を README に載せない（`secrets-agents/` の `<PLACEHOLDER>` 方針）
+- **Language**: headings H1–H3 are in English; body text, H4 and below, and table contents are in Japanese
+- **Style**: unify body text, bullets, and `docs/` in the 「である」 form (the style section of `jp-writing`). Separate the bold lead word of a bullet with a half-width `: ` after it
+- **Directly under H1**: a CI badge (also a Deploy badge only for repos with auto-deploy) and a 1–2 line overview of the core message
+- **Steps to run**: write the shortest working path first. Prefer the path with fewest prerequisites (no dependencies, one-liner), and split individual installation of language runtimes into Local Development. Prerequisites lists only what is actually needed. For Type C, replication steps come here. If large materials need fetching, write size and source, and provide a path that readers who only read results do not step on (attaching generated data to Releases, etc.)
+- **Tech Stack**: write up to why it, in a `| Layer | Technology | Reason |` table
+- **Diagrams**: embed Mermaid inline and do not bake to SVG. Whether to draw and how follow the `mermaid-diagram` Skill (always go through the "judgment not to draw" before writing the Architecture section). Put images in `src/` or `docs/`, reference them by relative path, and do not depend on external hosting
+- **Deploy**: only an overview of the deploy method and the demo URL. Do not write the list of Secrets, initial setup, or server-side settings (the domain of `cicd.md` and operation documents)
+- **Secrets**: do not put real domain values, Tunnel UUIDs, etc. in the README (the `<PLACEHOLDER>` policy of `secrets-agents/`)
 
-## 5. 妥当性で取捨する
+## 5. Keep or drop by validity
 
-必須節を機械的に足さない。
+Do not add required sections mechanically.
 
-- 単純な静的サイト・設定リポでは Architecture・Scope 等が過剰になりうる。不要なら省き、省いた旨を一言添える
-- 同じ「なぜ」を複数箇所に書かない。Design Decisions は横断的判断の集約先にし、各機能のインライン説明と重複させない
-- **筋が通っているか**を通読して確かめる。コアメッセージ → H1 直下の概要 → 各 H2 が同じ主張を支えているか。逸れている H2 は、コアメッセージかターゲットのどちらかとズレている
+- For simple static sites or config repos, Architecture, Scope, etc. can be excessive. If unnecessary, omit them and add a phrase saying they were omitted
+- Do not write the same "why" in several places. Make Design Decisions the aggregation point for cross-cutting decisions and do not duplicate the inline explanation of each feature
+- Read through to confirm **it is coherent**. Do core message → overview under H1 → each H2 support the same claim? An H2 that strays is off from either the core message or the target
 
-## 6. JUDGE.md / PLAN.md を統合して消す
+## 6. Integrate JUDGE.md / PLAN.md and delete them
 
-どちらも user の作業産物で、公開時に README へ統合したら**元ファイルを削除する**（統合 = 移設 + 削除。履歴は git にある）。作る側は `mvp-docs` Skill。
+Both are the user's work products; after integrating them into the README at publishing, **delete the original files** (integration = move + delete. History is in git). The `mvp-docs` Skill is the creating side.
 
-- `JUDGE.md` … 要点を Design Decisions と Tech Stack の Reason 列へ。全文は `docs/design-decisions.md` へ（少なければ README に直接統合）。**判断基準を創作しない**
-- `PLAN.md` … 3つに仕分けてから消す。一括で捨てない
-  - **進捗**（チェックボックス・完了メモ）… 移設せず削除
-  - **スコープ** … README の Scope へ。Type C では方法の記述を `docs/method.md` へ
-  - **概念定義**（エンティティとその境界・処理段の名前・情報ソースの区分）… `context/domain.md` へ移設し、README には出さない。公開後も実装の骨格として機能追加のたびに参照されるため、「実装済みだから不要」で捨てない
+- `JUDGE.md` … key points into Design Decisions and the Reason column of Tech Stack. The full text into `docs/design-decisions.md` (if little, integrate directly into the README). **Do not invent judgment criteria**
+- `PLAN.md` … sort into three before deleting. Do not discard in one lump
+  - **Progress** (checkboxes, completion notes) … delete without moving
+  - **Scope** … to the README's Scope. For Type C, description of the method to `docs/method.md`
+  - **Concept definitions** (entities and their boundaries, names of processing stages, divisions of information sources) … move to `context/domain.md` and do not put in the README. They continue to be referenced as the skeleton of implementation each time features are added after publishing, so do not discard them on the grounds that "already implemented, so unnecessary"
 
-消す手順:
+Procedure for deletion:
 
-1. リポ内の参照を grep する（`grep -rn "JUDGE\|PLAN" --include="*.md"`。CLAUDE.md・context/・issues/ が指していることがある）
-2. 参照先を README / docs/ / context/ へ書き換える
-3. 概念定義が `context/domain.md` に移っていることを確かめてから削除する
+1. grep references in the repo (`grep -rn "JUDGE\|PLAN" --include="*.md"`; CLAUDE.md, context/, and issues/ may point to them)
+2. Rewrite references to README / docs/ / context/
+3. Confirm concept definitions have moved to `context/domain.md`, then delete
 
-## 7. docs/ 分離を判断する
+## 7. Judge separation into docs/
 
-分離は README を1本の主張に保つための退避先で、目的ではない。**書き終えてから、肥大した節だけ**退避する。
+Separation is a refuge for keeping the README to one claim, not a goal. **After finishing writing, move out only swollen sections.**
 
-- 分離する: その節の全文が深掘り・参照・運用など、README とは別の場面で読まれる／README には要点だけあれば足り、全文は読み飛ばされる分量
-- 分離しない: 全文でも数行〜十数行／README 側の要約と原本がほぼ同文になる
+- Separate: the section's full text is read in a setting other than the README, such as deep dives, reference, or operation / the key points suffice in the README and the full text is an amount that would be skipped
+- Do not separate: even in full it is a few to a dozen or so lines / the README summary and the original become nearly the same text
 
-典型候補（該当分だけ作る。空ファイルを揃えない）:
+Typical candidates (make only the applicable ones; do not set up empty files):
 
-| ファイル | 中身 | 対象 |
+| File | Contents | Target |
 |---|---|---|
-| `docs/design-decisions.md` | 判断の全文（何を捨てたか・どうなったら判断を見直すか） | JUDGE.md があるリポ |
-| `docs/guarantees/` | 保証台帳。README の Scope 節からリンクする（敷設は `guarantee-audit`） | 共有のリポでテストを持つもの |
-| `docs/method.md` / `docs/reproduce.md` | 方法・追試の全文 | Type C |
-| `docs/usage.md` | API 表・環境変数・CLI 詳細 | Type B / アプリ系 |
-| `docs/release.md` | リリース・publish 手順 | レジストリ公開リポ |
-| `docs/deploy.md` | 利用者向けセルフホスト手順（自分用の運用手順は含めない） | clone リファレンス型アプリ |
+| `docs/design-decisions.md` | Full text of decisions (what was discarded, what would make you revisit) | Repos with JUDGE.md |
+| `docs/guarantees/` | Guarantee ledger. Link from the README's Scope section (laid by `guarantee-audit`) | Shared repos with tests |
+| `docs/method.md` / `docs/reproduce.md` | Full text of method and replication | Type C |
+| `docs/usage.md` | API tables, environment variables, CLI details | Type B / apps |
+| `docs/release.md` | Release and publish steps | Registry-published repos |
+| `docs/deploy.md` | Self-hosting steps for users (do not include your own operation steps) | Clone-reference apps |
 
-- 分離したら README 側に要点と `docs/` へのリンクを残す
-- `docs/` へ分けた文書の英語版は、i18n 段の範囲（トップの README と重要な文書）に入るものだけ作る
-- **Type C の結果は分離しない**。docs/ へ送るのは方法の全文・生データ・追加のグラフまで
+- After separating, leave key points and a link to `docs/` on the README side
+- Make English versions of documents split into `docs/` only for those in the range of the i18n stage (top README and important documents)
+- **Do not separate Type C results.** What goes to docs/ is only the full method, raw data, and additional graphs
 
-## 8. 報告する
+## 8. Report
 
-変更はワーキングツリーに残し、追加/削除した節・docs/ 分離の判断・削除したファイルを要約して報告する。
+Leave changes in the working tree and report a summary of added/removed sections, the docs/ separation judgment, and deleted files.
 
-`.claude/`・LICENSE・.gitignore 等の足場は scaffold 段（`scaffold.md`）の管轄で、この段では触らない。
+Scaffolding such as `.claude/`, LICENSE, and .gitignore is the domain of the scaffold stage (`scaffold.md`); do not touch it at this stage.
 
 <sub>*Acknowledgement — the "core message → target → outline" framing draws on yoshiko-pg's talk at ZennFes 2026: <https://yoshiko-pg.github.io/talks/zennfes-2026/>. With thanks and respect.*</sub>

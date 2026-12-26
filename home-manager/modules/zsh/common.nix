@@ -1,7 +1,7 @@
 { config, ... }:
-# 共通 zsh ベース（home-manager モジュール）。
-# OS 非依存の設定とシェル関数のロードをここに集約し、
-# darwin.nix / nixos.nix が OS 固有の差分を上乗せする。
+# Common zsh base (home-manager module).
+# OS-independent settings and shell function loading are gathered here, and
+# darwin.nix / nixos.nix add the OS-specific differences on top.
 {
   programs.zsh = {
     enable = true;
@@ -28,8 +28,8 @@
       bindkey '^[[A' history-search-backward
       bindkey '^[[B' history-search-forward
 
-      # Issue 駆動ワークフローのシェル関数群を読み込む。
-      # os.sh のシムと menu.sh の _pick / _confirm は aiagent.sh から呼ばれる土台なので、先に読み込む。
+      # Load the shell functions of the Issue-driven workflow.
+      # The os.sh shims and menu.sh's _pick / _confirm are the base aiagent.sh calls, so load them first.
       ${builtins.readFile ./functions/os.sh}
       ${builtins.readFile ./functions/menu.sh}
       ${builtins.readFile ./functions/aiagent.sh}

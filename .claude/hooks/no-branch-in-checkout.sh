@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): 元のチェックアウトでブランチを作る・切り替えるのを拒否する。
-# 2つのセッションが同じチェックアウトでブランチを切ると、未コミットの変更が切り替えに運ばれて
-# 相手のブランチへ移り、相手のコミットに混ざる。ブランチを切る作業は自分の worktree で行う。
-# 通すもの: main へ戻る switch / checkout、ファイルを戻す checkout（-- 付き・実在するパス・
-# 複数の位置引数）、worktree の中の切り替え、git worktree add、-C で worktree を指した切り替え。
-# 判定はコマンド位置で行う。引用符の中身と heredoc の本文は文字列でありコマンドではない。
+# PreToolUse hook (Bash): deny creating or switching branches in the original checkout.
+# When two sessions cut branches in the same checkout, uncommitted changes are carried by the
+# switch into the other one's branch and end up in its commits. Branch work goes in your own worktree.
+# Allowed: switch / checkout back to main, checkout that restores files (with --, an existing path,
+# or several positional arguments), switching inside a worktree, git worktree add, and switching with -C pointing at a worktree.
+# Matching is done on command positions. Quoted text and heredoc bodies are strings, not commands.
 set -u
 
 input=$(cat)
 
-# 元のチェックアウトかどうかは git-dir と git-common-dir が同じかで見る。worktree では
-# git-dir が .git/worktrees/<名前> になり common-dir と分かれる。判定ディレクトリは入力の cwd
-# （-C と cd があれば辿った先）で引く。CLAUDE_PROJECT_DIR は EnterWorktree で移っても
-# 元のチェックアウトを指したままなので使わない。
+# Whether it is the original checkout is decided by git-dir equaling git-common-dir. In a worktree,
+# git-dir is .git/worktrees/<name> and differs from common-dir. The directory to check comes from the
+# input cwd (following -C and cd if present). CLAUDE_PROJECT_DIR keeps pointing at the original
+# checkout even after moving with EnterWorktree, so it is not used.
 reason=$(printf '%s' "$input" | python3 -c '
 import json, os, re, shlex, subprocess, sys
 
@@ -20,7 +20,7 @@ d = json.load(sys.stdin)
 cmd = d.get("tool_input", {}).get("command", "")
 cwd = d.get("cwd") or ""
 
-# heredoc の本文を外す
+# Remove heredoc bodies
 lines, delim, strip = [], None, False
 for line in cmd.split("\n"):
     if delim is not None:
@@ -32,7 +32,7 @@ for line in cmd.split("\n"):
         strip, delim = m.group(1) == "-", m.group(2)
 text = "\n".join(lines)
 
-# 引用符の外にある区切り（; & | 改行 ( ) `）で割る。引用符の中の区切りでは割らない
+# Split on separators outside quotes (; & | newline ( ) `). Separators inside quotes do not split
 segs, buf, q, i = [], [], None, 0
 while i < len(text):
     c = text[i]
@@ -92,7 +92,7 @@ def moves(sub, args, where):
     rc, _ = git(where, "rev-parse", "--verify", "-q", pos[0] + "^{commit}")
     if rc == 0:
         return True
-    # 同名のローカルブランチが無く、リモート追跡ブランチだけあると checkout が作って切り替える
+    # With no local branch of that name but only a remote-tracking branch, checkout creates it and switches
     _, refs = git(where, "for-each-ref", "--format=%(refname)", "refs/remotes")
     return any(r.split("/", 3)[-1] == pos[0] for r in refs.split())
 
@@ -131,16 +131,16 @@ deny() {
   exit 0
 }
 
-# 読めなかったときは通さない。判定できないまま素通りさせると防壁の意味が無くなる。
+# Block when the input could not be parsed. Letting it through undecided would defeat the guard.
 if [ $status -ne 0 ]; then
   case "$input" in
-    *"git switch"*|*"git checkout"*|*"git -C"*) deny "フックが入力を解釈できなかった。判定できないため通さない。コマンドを単純な形（git switch / git checkout を1コマンドずつ）に分けて再実行する。" ;;
+    *"git switch"*|*"git checkout"*|*"git -C"*) deny "The hook could not parse the input, so the command is blocked because it cannot be checked. Split it into simple commands, one git switch / git checkout each, and run them again." ;;
     *) exit 0 ;;
   esac
 fi
 [ -z "$reason" ] && exit 0
 
-deny "元のチェックアウトではブランチを作らない・切り替えない（${reason}）。2つのセッションが同じチェックアウトで切り替えると、未コミットの変更が互いのブランチへ運ばれて混ざる。
-- 新しい作業: git worktree add .claude/worktrees/<名前> -b <ブランチ> origin/main で worktree を作り、その中で作業する。作る前に git worktree list と開いている PR で同じ主題が無いか確かめる。
-- 既存ブランチの続き: git worktree add .claude/worktrees/<名前> <既存ブランチ>
-- main へ戻すだけなら git switch main は通る。ファイルを戻すなら git restore <パス>。"
+deny "Do not create or switch branches in the original checkout (${reason}). When two sessions switch in the same checkout, uncommitted changes are carried into each other's branch and get mixed.
+- New work: create a worktree with git worktree add .claude/worktrees/<name> -b <branch> origin/main and work inside it. Before creating it, check with git worktree list and the open PRs that nothing is on the same topic.
+- Continuing an existing branch: git worktree add .claude/worktrees/<name> <existing-branch>
+- To just return to main, git switch main is allowed. To restore a file, use git restore <path>."

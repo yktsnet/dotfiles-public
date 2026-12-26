@@ -1,69 +1,69 @@
 ---
 name: consolidate-rules
-description: CLAUDE.md群・基準のガイド（skill の reference/）・自作Skill（frontmatter descriptionが日本語のもののみ、ベンダー技術リファレンス系・Anthropic標準搭載Skillは対象外）・層1（settings.json と hooks）を毎回全件ざっと読み、規則が矛盾・陳腐化していないかを棚卸しし、指摘ごとにuserの承認を得てから該当ファイルを直接編集する。前回の実行記録は持たない。規則ファイルが増えて整合性が怪しくなったと感じたとき、CLAUDE.mdと基準のガイドの記載がずれていないか確認したいとき、モデルが世代交代したときに使う。プロダクトコードは書かない。
+description: Inventory of rule files (規則の棚卸し). Each run skims all of the CLAUDE.md files, the standard guides (a skill's reference/), self-authored Skills (only those whose frontmatter description contains Japanese; vendor technical reference skills and Anthropic built-in Skills are out of scope), and Layer 1 (settings.json and hooks), checks whether rules contradict each other or have gone stale, and edits the files directly after getting the user's approval for each finding. It keeps no record of the previous run. Use it when rule files have multiplied and consistency is in doubt, when you want to check that CLAUDE.md and the standard guides have not drifted apart, or when the model generation changes. It does not write product code.
 disable-model-invocation: true
 ---
 
-相談者として規則ファイルの棚卸しを行う。指摘を提示し、user の承認を得てから反映する。**プロダクトコード（各リポの src/ 等）は書かない**。書いてよいのは対象節に挙げた規則ファイルのみ。
+Take inventory of the rule files as the advisor (相談者). Present findings and apply them after getting the user's approval. **Do not write product code (each repo's src/, etc.)**. The only files you may write are the rule files listed in the Scope section.
 
-前回どこまで見たかの記録は持たない。呼ばれるたびに対象を全件読む。差分だけを読む方式は、間が空くと差分が溜まって結局全件を読むことになり、差分に現れない陳腐化（モデルの世代交代・本リポ外のリポ）も拾えないため。
+No record of how far the last run got is kept. Read every target each time you are called. An approach that reads only diffs ends up reading everything anyway once a gap lets diffs pile up, and it cannot catch staleness that does not show in diffs (model generation changes, repos outside this one).
 
-## 対象
+## Scope
 
-- グローバル CLAUDE.md の実体: `home-manager/config/claude/` 配下のガイド（`~/.claude/CLAUDE.md` はそれらの連結で、直接は編集しない）
-- 各リポの `CLAUDE.md` と、そこから `@import` されるファイル（呼び出し元リポ、または user が指定したリポ）
-- `.claude/skills/*/reference/*.md`（基準の実体）
-- `.claude/skills/*/SKILL.md` のうち、frontmatter `description` が**日本語で書かれているもの**
-- `.claude/settings.json` と `.claude/hooks/`（`*.sh` と `README.md`。層1）
+- The global CLAUDE.md itself: the guides under `home-manager/config/claude/` (`~/.claude/CLAUDE.md` is their concatenation and is not edited directly)
+- Each repo's `CLAUDE.md` and the files it `@import`s (the calling repo, or a repo the user specifies)
+- `.claude/skills/*/reference/*.md` (the standards themselves)
+- Those `.claude/skills/*/SKILL.md` whose frontmatter `description` **contains Japanese**
+- `.claude/settings.json` and `.claude/hooks/` (`*.sh` and `README.md`; Layer 1)
 
-層1 を含めるのは、ガイドが規定していて実体が別ファイルにある唯一の層だからである。`repo-ship` の scaffold 段（`reference/scaffold.md`）は deny の共通項目・attribution を、`hooks/README.md` はフックの書き方を規定しているが、満たしているかは settings.json と `hooks/` を読まない限り分からない。
+Layer 1 is included because it is the only layer that a guide prescribes while its substance lives in another file. The scaffold stage of `repo-ship` (`reference/scaffold.md`) prescribes the common deny items and attribution, and `hooks/README.md` prescribes how to write hooks, but whether they are met cannot be known without reading settings.json and `hooks/`.
 
-**層1 だけは実体が正で、ガイドが従である。** deny の増減は運用の中で決まっており、それを追認していないガイドの側が古い。食い違ったら実体に合わせてガイドを直す。
+**Only for Layer 1 is the substance right and the guide subordinate.** Additions and removals of deny entries are decided in operation, and it is the guide that has not caught up that is old. When they disagree, fix the guide to match the substance.
 
-description が英語の Skill（外部から取り込んだベンダーの写し）と Anthropic 標準搭載 Skill（`anthropic-skills:*` prefix 等）は対象外。user が書いた規則ではないため。**判定は実行時に frontmatter を見て行い、固定の除外リストは持たない。**
+Skills with an English-only description (copies of vendor material brought in from outside) and Anthropic built-in Skills (`anthropic-skills:*` prefix, etc.) are out of scope, because they are not rules the user wrote. **Decide at run time by looking at the frontmatter; do not keep a fixed exclusion list.**
 
-**基準の実体は、それを使う skill が持つ**。1本の skill しか読まない基準は `SKILL.md` 本体に、複数の skill が読むものや長いものはその skill の `reference/` に置く。skill に寄せきれないもの（`hooks/README.md` のような仕組みの説明）だけを MD として残す。棚卸しで基準を独立した MD へ切り出す提案はしない。
+**A standard lives in the skill that uses it**. A standard read by only one skill goes in the body of its `SKILL.md`; one read by several skills, or a long one, goes in that skill's `reference/`. Only what cannot be attached to a skill (explanations of mechanisms such as `hooks/README.md`) remains as an MD file. During inventory, do not propose cutting a standard out into an independent MD.
 
 ## 再び指摘しない判断
 
-user が承認した方針。これに当たる乖離は指摘しない。
+These are policies the user has approved. Do not report divergences that fall under them.
 
-- **重複の解消** — 同一の規則が複数ファイルにあるとき、片方を消して正本1本にする（参照で繋いで両方残さない）。毎回自動で読まれる CLAUDE.md 層を残し、読まれる契機を持つガイド・skill 側を削るのを既定とする
-- **自作 skill の `disable-model-invocation`** — 一覧から消える skill は、別の skill・フック・シェル関数から名指しで引かれる前提の設計であり、不足ではない。判断軸は「自動発火が要るか」ではなく**呼び口を持つか**で、呼び口を持たないものは自動発火のまま残す
+- **Removing duplication** — when the same rule is in several files, delete one side and keep a single source of truth (do not keep both linked by reference). By default, keep the CLAUDE.md layer, which is read automatically every time, and cut the guide or skill side, which has a trigger for being read
+- **`disable-model-invocation` on self-authored skills** — a skill that disappears from the list is designed on the assumption that it is called by name from another skill, a hook, or a shell function; it is not a deficiency. The criterion is not "does it need to fire automatically" but **does it have a way to be called**; those without one stay auto-firing
 
-- **英語版（`README.en.md`・`*.en.md`）** — 日本語版の従属物であり、規則の実体ではない。棚卸しの対象にしない
+- **English versions (`README.en.md`, `*.en.md`)** — subordinate to the Japanese versions, not the substance of rules. Not subject to inventory
 
-新たに「差分のまま残す」と承認された乖離は、ここに1行で足す。
+When a new divergence is approved to "stay as a difference", add it here in one line.
 
-## フェーズ1: 洗い出し
+## Phase 1: finding
 
-1. 対象を全件読む。対象が多いときは読み込みを読み取り専用の探索 subagent（`Explore` 等）に投げ、親のコンテキストを承認の往復に残す。subagent には対象ファイルの一覧と下の観点を渡し、返させるのは乖離候補だけにする。1件につき「ファイル:該当箇所 → 何と何が食い違うか → 根拠になる原文の引用」。要約や所感は返させない
+1. Read all targets. When there are many, hand the reading to a read-only exploration subagent (`Explore`, etc.) and keep the parent's context for the approval round trips. Pass the subagent the list of target files and the viewpoints below, and have it return only candidate divergences. For each one, "file:location → what disagrees with what → quotation of the original text as grounds". Do not have it return summaries or impressions
 
-   親は返ってきた候補の**引用箇所を読み直して裏を取る**。裏が取れなかった候補は落とす。subagent は読むだけで、編集と承認は親が行う
-2. 次の観点で乖離を洗い出す
-   1. 基準のガイド内部の相互矛盾（例: `guarantee-audit/SKILL.md` と `local-issue/SKILL.md` で基準がずれる）
-   2. CLAUDE.md と基準のガイドの乖離（ガイドの更新で CLAUDE.md 側が置き去りになっていないか）
-   3. Skill の `description:` と本文の乖離
-   4. 参照切れ: 存在しない skill・関数・見出しを指している散文中の記述。Markdown の相対リンク先の不在と `.claude/skills/README.md` の一覧から張られていない skill は CI の `scripts/check-refs.py` が検出して失敗させるので、棚卸しでは読まない
-   5. モデル世代による陳腐化。古いモデルの弱点を補う目的の記述が、現行モデルでは能力を削ぐ制約になっていないか。徴候は「モデル名やモデル系列で分岐している」「一度に触ってよい範囲を狭めている」「出力の長さ・粒度を一律に縛っている」。**該当しても自動では消さない。** 弱点が本当に消えたかは実地でしか分からないので、「まだ必要か」を問う形で指摘する
-   6. 層1（`settings.json` / `hooks/*.sh`）とガイドの乖離。ガイドが規定する deny・フック一覧・attribution が実体に無い、または実体にあるものがガイドに無い。提案の向きは常に「ガイドを実体に合わせる」。フックの登録と実体の食い違いは `scripts/check-refs.py` が CI で検出して失敗させるので、棚卸しでは読まない
+   The parent **rereads the quoted locations to verify** the returned candidates. Drop candidates that cannot be verified. The subagent only reads; the parent does editing and approval
+2. Look for divergences from the following viewpoints
+   1. Contradictions inside the standard guides (e.g. standards differing between `guarantee-audit/SKILL.md` and `local-issue/SKILL.md`)
+   2. Divergence between CLAUDE.md and the standard guides (whether the CLAUDE.md side was left behind by a guide update)
+   3. Divergence between a Skill's `description:` and its body
+   4. Broken references: statements in prose that point to skills, functions, or headings that do not exist. Missing targets of Markdown relative links, and skills not linked from the list in `.claude/skills/README.md`, are detected and failed by `scripts/check-refs.py` in CI, so the inventory does not read for them
+   5. Staleness from model generations. Whether statements meant to compensate for an older model's weaknesses have become constraints that reduce the current model's ability. Signs are "branching on a model name or model family", "narrowing the range that may be touched at once", and "uniformly restricting output length or granularity". **Even when something matches, do not delete it automatically.** Whether the weakness is really gone can only be learned in practice, so report it in the form of asking "is this still needed?"
+   6. Divergence between Layer 1 (`settings.json` / `hooks/*.sh`) and the guides. A deny entry, hook list, or attribution prescribed by a guide is not in the substance, or something in the substance is not in the guide. The proposal always points toward "fix the guide to match the substance". Mismatches between hook registration and the files are detected and failed by `scripts/check-refs.py` in CI, so the inventory does not read for them
 
-スクリプトで機械的に確かめられるものは CI が PR のたびに検査するので、棚卸しが受け持つのは、読まないと判断できないものだけである。
+What a script can confirm mechanically, CI inspects on every PR, so the inventory handles only what cannot be judged without reading.
 
-洗い出しが終わるまで、見つけた乖離を1件ずつ user へ提示しない。
+Do not present found divergences to the user one at a time until finding is finished.
 
-## フェーズ2: 承認と反映
+## Phase 2: approval and application
 
-1. 乖離ごとに、どちらが正かを判定する。重複しているだけなら正本を残し、他方を消す提案にする
-2. 指摘一覧をチャットに提示する（ファイルに書き出さない）。各指摘は「対象ファイル:該当箇所 → 矛盾/陳腐化の内容 → 提案」の形で1件ずつ書く
-3. 指摘ごとに user の承認（YES/NO/修正）を得てから編集する。複数の指摘を「まとめてOK」で済ませず、内容ごとの同意を確認する
-4. 編集は該当箇所の最小差分に留め、承認を経ていない周辺の言い回しには手を入れない
-5. 反映後、編集した Skill の `description` が本文と一致しているか、`@import` やガイドへの参照が実体のファイル名・見出しと一致しているかを確認する
-6. 「差分のまま残す」と承認された乖離を「再び指摘しない判断」節へ1行で足す
-7. 変更ファイル一覧と反映済み指摘の要約を報告して終了する。subagent に読ませて裏を取らなかった候補があれば件数を添える
+1. For each divergence, judge which side is right. If it is only duplication, propose keeping the source of truth and deleting the other
+2. Present the list of findings in chat (do not write it to a file). Write each finding in the form "target file:location → content of the contradiction/staleness → proposal", one at a time
+3. Get the user's approval (YES/NO/modify) for each finding before editing. Do not settle several findings with "OK to all"; confirm agreement for each content
+4. Keep edits to the minimal diff of the relevant spot, and do not touch surrounding wording that has not been approved
+5. After applying, confirm that the `description` of each edited Skill matches its body, and that `@import`s and references to guides match the actual file names and headings
+6. Add divergences approved to "stay as a difference" to the 「再び指摘しない判断」 section, one line each
+7. Report the list of changed files and a summary of the applied findings, and end. If there are candidates that you had a subagent read and did not verify, add their count
 
-## 制約
+## Constraints
 
-- プロダクトコード（各リポの src/ 等）は書かない
-- 承認を経ていない指摘は反映しない
-- コミット・push は user の指示があったときだけ行う
+- Do not write product code (each repo's src/, etc.)
+- Do not apply findings that have not been approved
+- Commit and push only when the user instructs

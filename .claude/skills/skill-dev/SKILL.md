@@ -1,63 +1,63 @@
 ---
 name: skill-dev
-description: 新しい Claude Code skill や subagent の定義を作る・追加する・整備したくなったときの配置ルール。「スキルを作って」「これをスキルにして」「skillを追加したい」「subagent にしたい」等、SKILL.md や `.claude/agents/` の定義を新規に書こうとする前に必ず使用する。どこに置くか（dotfiles管理のグローバル vs リポ固有）と、subagent をどの段に足すかを先に決める。
+description: Placement rules for when you want to create, add, or tidy a new Claude Code skill or subagent definition. Always use before writing a new SKILL.md or `.claude/agents/` definition, as with 「スキルを作って」「これをスキルにして」「skillを追加したい」「subagent にしたい」. Decides first where to put it (dotfiles-managed global vs repo-specific) and at which step to add a subagent.
 ---
 
 # skill-dev
 
-SKILL.md を書き始める前に、それが skill であるべきか、どこに置くかを決める。
+Before starting to write SKILL.md, decide whether it should be a skill and where to put it.
 
-## 1. skill にするか
+## 1. Whether to make it a skill
 
-知識の置き場は、読み込みの契機で決める。
+Where knowledge goes is decided by what triggers loading it.
 
-| 契機 | 置き場 |
+| Trigger | Place |
 |---|---|
-| 毎回効く短い規則 | CLAUDE.md に1行 |
-| 「〜するとき」と条件を言える手順・規範 | skill（description が起動条件の宣言になる） |
-| 判断の基準・ガイド | それを使う skill が持つ。1本の skill しか読まないなら `SKILL.md` 本体、複数の skill が読むか長いなら `reference/`。独立した MD に切り出さない |
-| 規則から指す共有辞書 | 独立ディレクトリに置き、CLAUDE.md / skill から絶対パスで参照（例: `secrets-agents/`） |
-| コードの非自明な前提・制約・罠 | そのコードの直上のコメント |
-| 人間の下書き・未整理の思考 | ハーネスの外。AI に自動で読ませない |
+| A short rule in effect every time | One line in CLAUDE.md |
+| A procedure or norm whose condition you can state as "when doing ..." | skill (the description becomes the declaration of the activation condition) |
+| Judgment criteria and guides | Held by the skill that uses them. The body of `SKILL.md` if only one skill reads them; `reference/` if several skills read them or they are long. Do not cut them out into an independent MD |
+| A shared dictionary pointed to from rules | Put in an independent directory and reference by absolute path from CLAUDE.md / skills (e.g. `secrets-agents/`) |
+| Non-obvious assumptions, constraints, pitfalls of code | A comment right above that code |
+| Human drafts and unorganized thoughts | Outside the harness. Do not have AI read them automatically |
 
-skill に寄せきれないもの（どの手順にも属さない仕組みの説明など）だけを MD として残し、それを使うファイルの隣に置く。
+Keep as MD only what cannot be attached to a skill (such as an explanation of a mechanism belonging to no procedure), placed next to the file that uses it.
 
-移住のトリガーは「またこのドキュメントを手で渡したな」と気づいた瞬間。一括移行はしない。skill の更新も自動抽出しない。作業中にズレへ気づいたら提案に留め、レビューされない規範を量産しない。
+The trigger for migrating is the moment you notice "I handed over this document by hand again". Do not migrate in bulk. Do not extract skill updates automatically either. When you notice drift during work, only propose; do not mass-produce unreviewed norms.
 
-## 2. 置き場所
+## 2. Where to put it
 
-- **複数リポで使う・リポに依存しない知識/手順**（`local-issue` `pr-workflow` `jp-writing` 等と同種）
-  → `~/dotfiles/.claude/skills/<name>/SKILL.md`。
-  home-manager の activation script（`home-manager/modules/claude.nix`）が rebuild のたびに
-  `~/.claude/skills/` へ丸ごとコピーし、全リポ共通のグローバル skill になる。
-  **`~/.claude/skills/` に直接書いても正本ではなく、次回 rebuild で消える**
-  （`block-new-skill-md.sh` が直接作成を拒否する）。
-  反映には rebuild が要るので、その場のセッションではまだ一覧に出ない場合がある。
+- **Knowledge/procedures used across repos and independent of any repo** (the same kind as `local-issue`, `pr-workflow`, `jp-writing`)
+  → `~/dotfiles/.claude/skills/<name>/SKILL.md`.
+  home-manager's activation script (`home-manager/modules/claude.nix`) copies it wholesale
+  to `~/.claude/skills/` on every rebuild, making it a global skill common to all repos.
+  **Writing directly to `~/.claude/skills/` is not canonical and disappears on the next rebuild**
+  (`block-new-skill-md.sh` rejects direct creation).
+  Applying it needs a rebuild, so it may not yet appear in the list in the current session.
 
-- **そのリポ固有の手順・そのリポでしか意味を持たない知識**
-  → 該当リポの `.claude/skills/<name>/SKILL.md`。dotfiles には置かない。
+- **Procedures specific to the repo, knowledge meaningful only there**
+  → that repo's `.claude/skills/<name>/SKILL.md`. Do not put it in dotfiles.
 
-- 迷ったら「他のリポでこの手順が使われる場面があるか」で決める。使われるなら global。
+- If unsure, decide by "is there a situation where this procedure is used in another repo?" If it is, global.
 
-## 3. 作成前の重複確認
+## 3. Duplicate check before creating
 
-global（`~/dotfiles/.claude/skills/`）と、作業中のリポの `.claude/skills/` の両方を検索し、
-類似 skill が無いか確かめる。
+Search both global (`~/dotfiles/.claude/skills/`) and the `.claude/skills/` of the repo you are working in,
+and confirm there is no similar skill.
 
-## 4. frontmatter・内容の規約
+## 4. Conventions for frontmatter and content
 
-`block-new-skill-md.sh` が Write 時に検査する。詳細はフック本体を参照。
+`block-new-skill-md.sh` checks at Write time. See the hook itself for details.
 
 ```markdown
 ---
 name: sops-secrets
-description: sops / age による secret の暗号化・復号・再暗号化の運用手順。secret を暗号化するとき、`.sops.yaml` を変更するとき、新デバイスの鍵を登録するときに使用する。
+description: Operating procedure for encrypting, decrypting, and re-encrypting secrets with sops / age (secret の暗号化). Use when encrypting a secret, changing `.sops.yaml`, or registering a new device's key.
 ---
 ```
 
-- `name` / `description` は必須。description に「〜するとき使用する」と起動条件を列挙し、暗黙知を宣言に変える
-- 既定は `disable-model-invocation: true`（明示呼び出し専用）。外すのは、条件を言語化できて、その条件が起きたときに読み落とすと事故る skill だけ。外すときは user に確認する
-- 自動発火させる skill のうち、**使う場面がファイルで言えるものは `paths` で絞る**
+- `name` / `description` are required. Enumerate activation conditions in description as "use when doing ...", turning tacit knowledge into a declaration
+- The default is `disable-model-invocation: true` (explicit invocation only). Remove it only for skills whose conditions can be put into words and where failing to read it when the condition occurs causes an accident. Confirm with the user when removing it
+- Among auto-firing skills, **narrow those whose use can be stated in terms of files with `paths`**
 
 ```yaml
 paths:
@@ -65,32 +65,32 @@ paths:
   - "**/wrangler.jsonc"
 ```
 
-絞る理由: skill の description 一覧はモデルのコンテキスト長の1%程度に収められ、溢れると**呼ぶ頻度の低いものから落ちる**。落ちる順は重要度ではなく頻度なので、放置すると稀にしか使わない重要な skill が先に痩せる。`disable-model-invocation: true` は description を一覧から消し、`paths` は一致するファイルを扱うときだけ自動発火させる。どちらも `/name` での手動呼び出しは残るので、絞りすぎの代償は「自動で出てこない」だけで済む。迷ったら絞る側へ倒す。ベンダー製の技術リファレンスは既定へ倒し、該当スタックのリポを実際に持っているものだけ `paths` で残す。
+Why narrow: the list of skill descriptions is kept to about 1% of the model's context length, and when it overflows, **those called least often drop first**. The order of dropping is by frequency, not importance, so left alone, important skills used rarely get thinned first. `disable-model-invocation: true` removes the description from the list; `paths` auto-fires it only when handling matching files. Manual invocation with `/name` remains for both, so the cost of narrowing too much is only that it "does not come up automatically". If unsure, lean toward narrowing. Lean vendor technical references to the default, and keep with `paths` only those for stacks you actually have repos for.
 
-## 5. 読み込み量の多い skill は探索を分ける
+## 5. For skills with a large reading load, separate the exploration
 
-全走査を伴う skill（棚卸し・公開前点検・台帳の突き合わせ）は、読んだ本文がそのまま親のコンテキストに残り、承認の往復に使える残量を削る。読む対象が数ファイルを超えるなら、読み込みを読み取り専用の subagent へ出す。
+For skills involving a full scan (inventory, pre-publication inspection, ledger cross-checking), the text read stays in the parent's context as is and cuts into what remains for approval round trips. If the reading exceeds a few files, hand it off to a read-only subagent.
 
-- 渡すのは対象ファイルの一覧と観点。返させるのは所見だけ（1件につき「ファイル:該当箇所 → 何が問題か → 根拠になる原文の引用」）。要約や感想は返させない
-- 親は**引用箇所だけを読み直して裏を取る**。読んでいない原文を根拠に user へ承認を求めない
-- 編集・承認は親に残す。subagent は読むだけ
+- What to pass is the list of target files and the viewpoints. What to have returned is only findings (for each, "file:location → what is wrong → quotation of the original text as grounds"). Do not have it return summaries or impressions
+- The parent **rereads only the quoted locations to verify**. Do not ask the user for approval on the grounds of original text you have not read
+- Keep editing and approval in the parent. The subagent only reads
 
-skill 全体を subagent 側で走らせる `context: fork` は、会話履歴を持たず背景で走るため、1件ずつ承認を取る型の skill には使えない。分けるのは読み込みだけにする。
+`context: fork`, which runs the whole skill on the subagent side, has no conversation history and runs in the background, so it cannot be used for skills that take approval one at a time. Separate only the reading.
 
-## 6. subagent をどの段に足すか
+## 6. At which step to add a subagent
 
-subagent（`.claude/agents/` の定義、または skill の中で立てるもの）を足す前に、作業の段ごとに「作る者」と
-「判定する者」を並べる。
+Before adding a subagent (a definition in `.claude/agents/`, or one launched within a skill), line up "who makes" and
+"who judges" for each step of the work.
 
-- **判定する者が作った者と同じ段にだけ足す。** すでに別の文脈（相談者と実行者の分離、新しいセッション、
-  user の承認）が確かめている段に足しても、確かめる者が増えるだけで見落としは減らない
-- 足す理由は3つに限る。客観性（判定を作った者から離す。`issue-verifier`）、速さ（重い読み込みや出力を親に
-  入れない。5 の読み込みの分離、`screen-operator`）、自動化（user が担っている確認のうち、書いて渡せるものを外す）
-- **渡すのは契約だけにする。** Issue ファイルや対象の一覧を渡し、親の見立てや説明は渡さない。渡すと受け手は
-  それを前提に読み、分けた意味が無くなる
-- 書いて渡せない判断（使い心地、意図に合っているか）は subagent に渡さず、user に残す
-- 書き込み（git・`gh`・ファイルの編集）はさせない。直すのと user に返すのは親である
-- subagent は subagent を呼べない。判定に操作が要るなら、判定する subagent が自分で操作する
+- **Add it only at steps where the judge is the same as the maker.** Adding it at a step already checked by a separate context (separation of advisor (相談者) and implementer (実行者), a new session,
+  user approval) only increases checkers and does not reduce oversights
+- There are only three reasons to add one: objectivity (separating judgment from the maker; `issue-verifier`), speed (keeping heavy reading or output out of
+  the parent; the separation of reading in 5, `screen-operator`), and automation (removing, of the checks the user carries, those that can be written and handed over)
+- **Pass only the contract.** Pass the Issue file or the list of targets, not the parent's view or explanation. If passed, the receiver
+  reads on that premise and the separation loses meaning
+- Judgments that cannot be written and handed over (usability, whether it fits intent) are not passed to a subagent but left to the user
+- Do not let it write (git, `gh`, file editing). Fixing and returning to the user is the parent's job
+- A subagent cannot call a subagent. If judgment needs operation, the judging subagent operates itself
 
-定義の置き場は skill と同じ基準で決める（2）。複数のリポで使うものは `~/dotfiles/.claude/agents/` に置き、
-home-manager が `~/.claude/agents/` へ配る。
+Decide where to put a definition by the same criteria as skills (2). Put ones used by several repos in `~/dotfiles/.claude/agents/`, and
+home-manager deploys them to `~/.claude/agents/`.

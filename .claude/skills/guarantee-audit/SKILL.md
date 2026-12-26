@@ -1,81 +1,81 @@
 ---
 name: guarantee-audit
-description: 既存テストから公開面の保証を抽出し、保証台帳 docs/guarantees/ のドラフトを書き出して user の承認を受け、承認済みの欠落テストをその場で追加し、台帳を正式運用へ格上げする。テストを持つリポに台帳を初めて敷くとき、または台帳とテストの乖離を疑うときに使う。
+description: Audit of the guarantee ledger (保証台帳). Extracts public-surface guarantees from existing tests, writes out a draft of the guarantee ledger docs/guarantees/ for the user's approval, adds the approved missing tests on the spot, and promotes the ledger to official operation. Use when first laying a ledger in a repo that has tests, or when you suspect the ledger and tests have diverged.
 disable-model-invocation: true
 ---
 
-`repo-ship` の段の順の外にある。共有のリポ（`repo-ship` の「共有のリポ」）でテストを持つときだけ、readme 段の前に入れる（README から台帳へリンクするため）。
+This is outside the stage order of `repo-ship`. Insert it before the readme stage only for shared repos (「Shared repos」 in `repo-ship`) that have tests (because the README links to the ledger).
 
-相談者として保証台帳の棚卸しを行う。台帳ドラフトの作成、承認済み欠落テストの追加、台帳の正式運用への格上げまでが担当。欠落テストはIssueにしない（承認の時点でアサーションが確定しており、実装の自由度が残らないため。Issueは自由度の統制であり、統制すべき自由度が無い）。**プロダクトコード（src/）は書かない**。
+Take inventory of the guarantee ledger as the advisor (相談者). You are responsible for drafting the ledger, adding approved missing tests, and promoting the ledger to official operation. Missing tests are not turned into Issues (at the point of approval the assertion is fixed and no freedom in implementation remains; an Issue is control over freedom, and there is no freedom to control). **Do not write product code (src/)**.
 
-1. 前提確認: 対象リポに `docs/guarantees/` が無いことを確認する
-   - 既にあれば「棚卸し済み」。この場合は 2〜3 を「現行台帳とテストの差分確認」に読み替える（乖離チェックモード）。あわせて、3 の組み立てから外れたところ（同じ対象が複数のファイルに散っている、1行に約束が複数ある、載せないものが載っている）を直す
-   - 1ファイルの `docs/guarantees.md` があれば、旧い形である。乖離チェックモードで、3 の形の `docs/guarantees/` へ組み直す
-   - テストが1本も無ければ、台帳ではなく通常Issueで最初のテストから始めるべき旨を報告する。**棚卸し文脈**（既存リポへの後付け実行）ではここで止まる。**パイプライン文脈**（`repo-ship` の readme 段の前に入れたとき）では止まらず、skip した旨を明示的に報告して readme 段へ進む
-2. 抽出: リポの全テストファイルを読み、テストが固定している振る舞いを自然言語の保証として書き出す
-   - 契約面（公開API・CLI・配布物・外部から観測可能な振る舞い）と内部実装を仕分け、**契約面のみ**を一覧にする
-   - 各保証に出典（テストファイル・テスト名）を付す
-   - 契約面か内部実装か判断が割れる面（CLI内部関数群等）だけ、この時点で user に質問する
-3. ドラフト書き出し: 抽出結果を `docs/guarantees/` にドラフトとして書き出す。**一覧をチャットに全量貼らない**（user のレビュー対象はファイル）。構成・書式は `reference/example-guarantees.md` の例に従う（骨組みはこの例が正本）。要点:
-   - **入口の `docs/guarantees/README.md` に、人が読んで分かる決まりを置く**。台帳は、敷いた人がいなくなっても、開いた人が目的と書き足し方を読み取れなければ、Issue ごとに節が増える形になっていく。README に書くのは次の6つで、どれも数行に収める
-     - 目的: いま何を約束しているかを1か所で読む・次の変更で「維持する保証」を引く・テストの無い約束を残す、の3つ。**ここに載っていない振る舞いは約束ではなく、予告なく変わりうる**ことも書く。対象範囲（何を契約面とするか）・対象外・design-decisions.md 相当と同格である旨も、ここに1〜2文で書く
-     - 分け方: 約束の対象（モジュール・公開 API の群・CLI のコマンドなど、外から見える単位）ごとに1ファイル。テストファイル・Issue・作業の単位では分けない。新しい対象を作ったときだけファイルを足す
-     - 書き方: 1ファイルに「保証｜対応テスト」の表を1つ置き、1行に約束を1つ、宣言文で書く。要件の出典・経緯・設計の理由は書かない（正本の設計文書が持つ）。載せないもの（UI の見た目・手で確かめる画面の振る舞い・型検査・開発用の検査）も挙げる
-     - 引き方: Issue で「維持する保証」を挙げるときは、Issue の対象のファイルを開く。テストが落ちたら、そのテストの名前で台帳を検索すると、破れた約束の行が見つかる。約束が守られていることは、全テストを流す CI が確かめる。コードのファイルから約束を引く仕組みは置かない（実装とテストの名前は1対1でなく、機械では正確に引けない）
-     - 運用: 台帳を変えるときの手順。変更の前にこの README を読み、変更が触れるファイルから「維持する保証」を引く。約束を足す・変える・消すときは、承認を受けた保証節の文のまま、該当するファイルの表に行を足す・直す・消し、対応テストも同じ変更で直す。Issue や作業ごとにファイルや節を起こさない。テストの無い約束は Gaps に書き、テストを足したら移す。乖離は `guarantee-audit` で棚卸しする。あとから台帳に触る AI は、この README だけを読んで手順を決めるので、ここに書いていない運用は守られない
-     - ファイルの一覧（`## Files`）と、テストの無い約束があるときだけ `## Gaps`
-   - **タイトルは `# Guarantee Ledger (Draft)`**（README の H1）。H2 は英語（`## Files`、あるときだけ `## Gaps`）、本文は日本語
-   - 約束の対象ごとのファイルは、ファイル名を対象の名前（`loader.md`、`cli-export.md` など）にし、H1 に対象の名前を書く。中身は表だけにする。約束が10行以上のファイルは、内容のまとまり（何についての約束か）で `##` の見出しを立て、見出しごとに表を置く。1つの見出しには3行以上を入れ、3行に満たないまとまりは近い見出しにまとめる。3行以上ある別のまとまりを、数を揃えるために1つの見出しへ混ぜない。10行未満のファイルは見出しを置かない。見出しは行の主語になる名詞句にし、行に主語が無くても何の約束か分かるようにする。ファイルは分けない（分けるとファイルを指す参照の付け替えが要る）。行を足して10行以上にした Issue が、同じ変更の中で見出しを立てる。この決まりは README の「書き方」に書く
-   - 別のファイルにも同じ名前のテストがあれば、`test_x`（`tests/example/`）のように置き場を添え、落ちたテストの名前で検索したときに約束の行が1つに決まるようにする
-   - **表の1行の保証文が約束の全文であり、表の外に宣言の本文を書かない**。本文の箇条と要約の表の両方に書くと、要約が短縮形になり、承認のときにどちらの文を読めばよいかが決まらない
-   - 主語は表の行ごとに書く。ファイルが単一の関数だけを扱うなら省いてよい
-   - **テストに裏付けられた保証のみを載せる**
-   - `## Gaps` 節（README）: テストの無い約束があるときだけ置く。保証すべきなのにテストが無いものを、本体と明確に区別して列挙する（棚卸しで新しく分かるのは、主にここである）
-   - 末尾に `## About` を立てない。対象範囲・対象外は冒頭の目的と同じ問いに答えるので、2か所に分けると片方だけ直されてずれる
-   - 書き出し後、次を自己チェックしてから次のステップに進む
-     - README の目的・分け方・書き方が、台帳を初めて開いた人に通じる文になっているか
-     - 同じ対象の約束が2つのファイルに分かれていないか。テストファイルの単位で分けていないか
-     - 各ファイルが H1 と表だけを持ち（10行以上なら3行以上ずつの `##` の見出しごとに表）、1行に約束が1つか（「A し、B し、C する」の行は分ける）
-     - README の `## Files` とファイルが一致しているか
-4. 承認: ファイルパスと要約（保証の件数・欠落候補・迷った仕分け）だけをチャットで報告し、user にファイル上での承認を促す。観点は3つ
-   - 削る: 要らない保証
-   - 直す: 文言が意図とズレている保証
-   - 足す: 欠落候補の採否（採用されたものが次のIssueの対象になる）
-   - user はファイルを直接編集してもよいし、対話で指示してもよい。対話の場合は相談者がファイルに反映する
-5. 欠落テストの追加: 承認で採用された欠落候補のテストを、その場で書く
-   - アサーションは承認済みの保証文の転記。リポの規約（DI・fake・テスト配置）に従う
-   - テストスイートを実行して全緑を確認し、対応する行を README の `## Gaps` 節から台帳の該当するファイルの表へ移す（テストと台帳更新は同じ変更にまとめる）
-   - **テストが赤になった（実装が保証を満たしていない）場合、そのテストは追加せず、実装修正を通常Issueとして起票する**。実装に触る自由度が生じた時点で棚卸しの範囲を超える
-6. 格上げ: 4（承認）が「これで良い」で完了した時点——足す承認を経て5が終わった場合も、削る/直すのみで5が不要だった場合も——で台帳を正式運用に切り替える
-   - README のタイトルを `# Guarantee Ledger (Draft)` から `# Guarantee Ledger` に変える（`(Draft)` を外す）
-   - `## Gaps` 節が空になったら**節ごと削除する**（「現時点で無し」のような空を埋めるだけの記述を残さない。無いなら書かない）。承認で見送られ残った項目があればそのまま残す（それ自体が正しい記録）
-   - コミット・push はしない。変更をワーキングツリーに残し、ファイル一覧と結果を報告して止まる（user が diff をレビューしてコミット）。コミットの件名に `guarantee-audit` を含めるよう、報告に添える。`local-issue` がこの件名で前回の棚卸しを見つけ、そのあとに台帳を変えたコミットを数えて次の棚卸しを促す
+1. Check the premise: confirm that the target repo has no `docs/guarantees/`
+   - If it already exists, the repo has been inventoried. In that case, read steps 2–3 as "check the diff between the current ledger and the tests" (divergence check mode). Also fix places that depart from the structure in step 3 (the same target scattered across several files, several promises in one row, things that should not be listed being listed)
+   - If there is a single-file `docs/guarantees.md`, that is the old form. In divergence check mode, rebuild it into `docs/guarantees/` in the form of step 3
+   - If there is not a single test, report that you should start from the first test with an ordinary Issue rather than a ledger. In an **inventory context** (run retroactively on an existing repo), stop here. In a **pipeline context** (inserted before the readme stage of `repo-ship`), do not stop; report explicitly that it was skipped and proceed to the readme stage
+2. Extract: read every test file in the repo and write out the behaviors the tests pin down as natural-language guarantees
+   - Sort into the contract surface (public API, CLI, distributables, externally observable behavior) and internal implementation, and list **only the contract surface**
+   - Attach the source (test file and test name) to each guarantee
+   - Ask the user at this point only about surfaces where it is hard to decide between contract surface and internal implementation (CLI internal functions, etc.)
+3. Write the draft: write the extraction result to `docs/guarantees/` as a draft. **Do not paste the whole list into chat** (what the user reviews is the file). Follow the example in `reference/example-guarantees.md` for structure and format (that example is the source of truth for the skeleton). Key points:
+   - **Put rules that a person can read and understand in the entry point `docs/guarantees/README.md`**. Unless whoever opens the ledger can read its purpose and how to add to it, even after the person who laid it is gone, it turns into a form that grows a section per Issue. The README has the following six things, each within a few lines
+     - Purpose: three things — read in one place what is currently promised, pull the 「維持する保証」 for the next change, and keep promises that have no test. Also write that **behavior not listed here is not a promise and may change without notice**. Write the scope (what counts as the contract surface), what is out of scope, and that it has the same standing as design-decisions.md, here too in one or two sentences
+     - How it is divided: one file per target of promises (a module, a group of public APIs, a CLI command, and other units visible from outside). Do not divide by test file, Issue, or unit of work. Add a file only when a new target is created
+     - How to write: one table of 「保証｜対応テスト」 per file, one promise per row, written as a declarative sentence. Do not write the source of requirements, history, or design reasons (the canonical design documents hold them). Also list what is not included (UI appearance, screen behavior checked by hand, type checking, development-only checks)
+     - How to look up: when listing 「維持する保証」 in an Issue, open the file for the Issue's target. When a test fails, searching the ledger for that test's name finds the row of the broken promise. That promises are kept is confirmed by CI running all tests. Do not set up a mechanism that looks up promises from code files (implementation and test names are not one-to-one, and a machine cannot look them up accurately)
+     - Operation: the procedure for changing the ledger. Before a change, read this README and pull the 「維持する保証」 from the files the change touches. When adding, changing, or removing a promise, add, fix, or delete a row in the relevant file's table using the text of the approved guarantee section as is, and fix the corresponding test in the same change. Do not start a file or section per Issue or piece of work. Write promises without tests in Gaps and move them once a test is added. Take inventory of divergence with `guarantee-audit`. An AI touching the ledger later decides its procedure by reading only this README, so operations not written here will not be followed
+     - The list of files (`## Files`), and `## Gaps` only when there are promises without tests
+   - **The title is `# Guarantee Ledger (Draft)`** (the README's H1). H2s are in English (`## Files`, and `## Gaps` only when present); the body is written in Japanese
+   - For each per-target file, name the file after the target (`loader.md`, `cli-export.md`, etc.) and write the target's name in the H1. The content is only tables. For a file with 10 or more rows of promises, set up `##` headings by coherent content (what the promises are about) and put a table under each heading. Put at least 3 rows under one heading, and merge a group with fewer than 3 rows into a nearby heading. Do not mix separate groups that each have 3 or more rows into one heading to even out the counts. Files with fewer than 10 rows have no headings. Make each heading a noun phrase that is the subject of its rows, so that what a promise is about is clear even without a subject in the row. Do not split files (splitting requires repointing references to the file). An Issue that adds rows bringing a file to 10 or more sets up the headings in the same change. Write this rule in the README's "How to write"
+   - If another file also has a test with the same name, add its location, as in `test_x` (`tests/example/`), so that searching by the name of a failed test resolves to a single promise row
+   - **The guarantee sentence in one table row is the full text of the promise; do not write the body of a declaration outside the table**. If it is written both in body bullets and in a summary table, the summary becomes an abbreviated form, and at approval time it is undecided which sentence to read
+   - Write the subject in each table row. It may be omitted if the file deals with only a single function
+   - **List only guarantees backed by tests**
+   - The `## Gaps` section (README): put it only when there are promises without tests. List, clearly separated from the main body, those that should be guaranteed but have no test (this is mainly what an inventory newly reveals)
+   - Do not set up an `## About` at the end. Scope and out-of-scope answer the same question as the purpose at the top, so splitting them into two places leads to only one being fixed and drift
+   - After writing, self-check the following before moving to the next step
+     - Whether the README's purpose, division, and how-to-write are sentences that make sense to someone opening the ledger for the first time
+     - Whether promises for the same target are not split across two files, and are not divided by test file
+     - Whether each file has only an H1 and tables (if 10 rows or more, a table per `##` heading of 3 or more rows each), with one promise per row (split rows like "does A, does B, and does C")
+     - Whether the README's `## Files` matches the files
+4. Approval: report in chat only the file paths and a summary (number of guarantees, missing candidates, borderline sortings), and prompt the user to approve on the files. There are three viewpoints
+   - Cut: guarantees not needed
+   - Fix: guarantees whose wording is off from intent
+   - Add: whether to adopt missing candidates (adopted ones become targets of the next Issue)
+   - The user may edit the files directly or instruct in dialogue. In dialogue, the advisor reflects it in the files
+5. Adding missing tests: write tests on the spot for the missing candidates adopted at approval
+   - The assertion is a transcription of the approved guarantee sentence. Follow the repo's conventions (DI, fakes, test placement)
+   - Run the test suite and confirm it is all green, then move the corresponding row from the README's `## Gaps` section to the table in the relevant ledger file (put the test and the ledger update in the same change)
+   - **If a test turns red (the implementation does not satisfy the guarantee), do not add the test; file the implementation fix as an ordinary Issue**. Once freedom to touch the implementation arises, it is beyond the scope of inventory
+6. Promotion: at the point step 4 (approval) finishes with "this is good" — both when step 5 finished after approving additions, and when there were only cuts/fixes so step 5 was unnecessary — switch the ledger to official operation
+   - Change the README title from `# Guarantee Ledger (Draft)` to `# Guarantee Ledger` (remove `(Draft)`)
+   - When the `## Gaps` section becomes empty, **delete the whole section** (do not leave a statement that only fills the blank, such as "none at present". If there is nothing, write nothing). If items passed over at approval remain, leave them (that is itself a correct record)
+   - Do not commit or push. Leave the changes in the working tree, report the file list and results, and stop (the user reviews the diff and commits). Add to the report that the commit subject should include `guarantee-audit`. `local-issue` uses this subject to find the previous inventory, counts the commits that changed the ledger since then, and prompts the next inventory
 
-制約:
+Constraints:
 
-- プロダクトコード（src/ 等のテスト以外）は書かない。書いてよいのは `docs/guarantees/`・テストファイル・（赤テスト発見時の）Issue ファイルのみ
-- 追加するテストのアサーションは承認済みの保証に限る。承認を経ていない保証をテストにも台帳本体にも入れない
-- 台帳の本体に載せるのは、テストに裏付けられた契約面の保証のみ。内部実装のテストを列挙し始めたら仕分けに戻る
+- Do not write product code (anything other than tests, such as src/). The only things you may write are `docs/guarantees/`, test files, and (when a red test is found) Issue files
+- Assertions of added tests are limited to approved guarantees. Put no unapproved guarantee into either tests or the ledger body
+- Only contract-surface guarantees backed by tests go in the ledger body. If you start enumerating internal implementation tests, go back to sorting
 
 ## テスト方針（GDD）
 
-テストは変更可能性の担保である。実行者（AI）が壊したことに自分で気づくための装置であり、注意し続ける人間を前提にしない。
+Tests secure the ability to change. They are a device for the implementer (実行者) (AI) to notice on its own that it broke something, and do not presume a human who keeps paying attention.
 
-保証（何が壊れてはいけないか）は Issue の保証節で人間が承認し、テストの実装は実行者が書く。この分業を **Guarantee-Driven Development (GDD)** と呼ぶ。テストそのものが正なのではなく、承認された保証を実行可能な形に書き下ろしたものである。TDD がテストを先に書く規律だとすれば、GDD は約束の承認を先に行う規律であり、人間の仕事はテストを書くことから約束を承認することへ移る。Issueドリブン期のリポはこの方式で保守する（フェーズは各リポの CLAUDE.md で宣言する）。
+Guarantees (what must not break) are approved by a human in the Issue's guarantee section, and the implementer writes the test implementation. This division of labor is called **Guarantee-Driven Development (GDD)**. It is not that the tests themselves are the truth; they are the approved guarantees written down in executable form. If TDD is the discipline of writing tests first, GDD is the discipline of approving promises first, and the human's job moves from writing tests to approving promises. Repos in the Issue-driven phase (Issueドリブン期) are maintained this way (the phase is declared in each repo's CLAUDE.md).
 
-濃淡はリスクベースで決める: 公開API・契約面は厚く、内部実装は薄く、UI・見た目は user の手動検証に回す。
+Weight is decided by risk: thick on the public API and contract surface, thin on internal implementation, and UI and appearance go to the user's manual verification.
 
-fix には回帰テストを同梱する。
+A fix comes with a regression test.
 
-外部依存は DI で受け、テストは fake で差し替える（実サービスに接続しない）。
+External dependencies are received by DI, and tests substitute fakes (do not connect to real services).
 
-各リポは公開面の保証を `docs/guarantees/`（保証台帳）として持てる。
+Each repo can hold guarantees of its public surface as `docs/guarantees/` (the guarantee ledger).
 
-- **構成**: 入口の `README.md` と、約束の対象ごとのファイル。分け方・書き方・運用は README に書く（手順3）。載せるのは契約面の保証のみで、内部実装のテストは載せない。地位は design-decisions.md と同格で、実装と食い違う場合は指摘対象になる。
-- **敷設**: 初版は `guarantee-audit` skill で敷く。新規リポは共有のリポでテストを持つときだけ `repo-ship` の readme 段より先に敷き（README が台帳へリンクするため）、既存リポは既存テストの棚卸しとして敷く。
-- **追従**: 以後は Issue の保証節と同一 PR で更新する。台帳とテストの乖離は `guarantee-audit` による定期棚卸しで検出する。
-- **スコープ**: 台帳のスコープ外に新しい契約面が生まれたときは、スコープに入れるかを Issue 起草時に判断する（対象外の記載は素通りの根拠にしない）。
-- **到達性**: 台帳は README から到達可能にする（リンク位置は `repo-ship/reference/readme.md` §7 に従う）。
-- **Gaps 節**: 保証すべきだがテストが無いものを見送り理由ごと記録し、空になったら節ごと削除する。
+- **Structure**: an entry `README.md` and one file per target of promises. How it is divided, written, and operated is written in the README (step 3). Only contract-surface guarantees are listed, not internal implementation tests. It has the same standing as design-decisions.md, and a mismatch with the implementation is something to report.
+- **Laying**: the first version is laid with the `guarantee-audit` skill. For a new repo, lay it before the readme stage of `repo-ship` only when it is a shared repo with tests (because the README links to the ledger); for an existing repo, lay it as an inventory of existing tests.
+- **Following**: thereafter update it in the same PR as the Issue's guarantee section. Divergence between the ledger and tests is detected by periodic inventory with `guarantee-audit`.
+- **Scope**: when a new contract surface arises outside the ledger's scope, decide at Issue drafting time whether to bring it into scope (the out-of-scope statement is not grounds for letting it pass).
+- **Reachability**: make the ledger reachable from the README (link position follows `repo-ship/reference/readme.md` §7).
+- **Gaps section**: record things that should be guaranteed but have no test, with the reason for passing them over, and delete the whole section once empty.
 
-台帳は各リポの `docs/guarantees/` が正本であり、この配置は変えない。
+For the ledger, each repo's `docs/guarantees/` is the source of truth, and this placement does not change.

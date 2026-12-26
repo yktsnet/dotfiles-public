@@ -1,6 +1,6 @@
 ---
 name: sops-secrets
-description: sops / age による secret の暗号化・復号・追加・再暗号化の運用手順。secret を暗号化する・inject する・`secrets/` 配下を触る・`.sops.yaml` や `devices/secrets.nix` を変更する・新デバイスの鍵を登録するとき、および sops 関連エラー（cannot parse dotenv / unexpected end of JSON input 等）の対処時に必ず使用する。
+description: Operating procedure for encrypting, decrypting, adding, and re-encrypting secrets with sops / age (secret の暗号化). Always use when encrypting or injecting a secret, touching anything under `secrets/`, changing `.sops.yaml` or `devices/secrets.nix`, registering a new device's key, and when dealing with sops-related errors (cannot parse dotenv / unexpected end of JSON input, etc.).
 allowed-tools: Bash(python3 ~/.claude/skills/sops-secrets/scripts/inject.py *)
 paths:
   - "secrets/**"
@@ -10,84 +10,84 @@ paths:
 
 # sops-secrets
 
-フリートの secret 運用。`secrets/` 配下はすべて sops（age 鍵）で暗号化してコミットし、`inject` コマンドで暗号化・配置を一括処理する。`devices/secrets.nix` がディレクトリを自動スキャンして全 secret を登録する。
+Secret operation for the fleet. Everything under `secrets/` is committed encrypted with sops (age keys), and the `inject` command handles encryption and placement in one go. `devices/secrets.nix` scans the directory automatically and registers all secrets.
 
-**Agent が実行するときの注意**: Claude Code の Bash ツールは zsh の関数を読み込まないシェルで動くため、Agent は常に実体である `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file> <category>` を直接呼ぶこと（下記コマンド例もすべてこの形にしてある）。
+**Note when the Agent runs it**: Claude Code's Bash tool runs in a shell that does not load zsh functions, so the Agent must always call the substance `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file> <category>` directly (the command examples below are all in this form).
 
-## 安全規則
+## Safety rules
 
-- 平文の secret をリポ内・ディスクバックの領域に置かない。生ファイルは RAM ディスク上でのみ作成する
-- `secrets/` の読み取り・編集・作成は settings.json で deny されている。format による例外はない（`Read` / `Edit` の deny がパス全体に適用され、`Edit` の deny は Write を含む全編集ツールを覆う）。Agent が触れるのは `inject` による新規書き込みだけ
-  - 復号値そのもの（`sops --decrypt` の出力）を確認する必要があるときは、値を表示せずコマンドに直接食わせるか user に依頼する（この規則は format に関わらず変わらない）
-- Issue / PR / コミット等の説明文に実値を書かない。`secrets-agents/` の辞書を読み `<PLACEHOLDER>` を使う（グローバル CLAUDE.md の機密マスク規則）
+- Do not put plaintext secrets in the repo or in disk-backed areas. Create raw files only on a RAM disk
+- Reading, editing, and creating under `secrets/` are denied in settings.json. There are no exceptions by format (the `Read` / `Edit` denies apply to the whole path, and the `Edit` deny covers all editing tools including Write). The only thing the Agent can do is new writes via `inject`
+  - When the decrypted value itself (output of `sops --decrypt`) needs to be checked, either feed it directly to a command without displaying the value, or ask the user (this rule does not change regardless of format)
+- Do not write real values in explanatory text of Issues / PRs / commits. Read the dictionary in `secrets-agents/` and use `<PLACEHOLDER>` (the secret masking rule of the global CLAUDE.md)
 
-## secret を追加する（通常運用）
+## Adding a secret (normal operation)
 
 ```bash
-# 1. RAMディスク上で生ファイルを作成・編集
+# 1. create and edit the raw file on a RAM disk
 #    Linux:
 hx /dev/shm/filename.env
-#    macOS（/dev/shm が無いので RAM ディスクを作る。詳細は references/macos.md）:
+#    macOS (there is no /dev/shm, so create a RAM disk; details in references/macos.md):
 RAMDISK=$(hdiutil attach -nomount ram://65536 | tr -d ' ')
 newfs_hfs -v ramdisk "$RAMDISK" && mkdir -p /Volumes/ramdisk
 mount -t hfs "$RAMDISK" /Volumes/ramdisk
 hx /Volumes/ramdisk/filename.env
 
-# 2. 暗号化してdotfilesに配置（.age 拡張子が自動で付く。format は拡張子で決まる: .env → dotenv、.json → json、その他 → binary）
-# Agent は実体を直接呼ぶ（上記「Agentが実行するときの注意」）
-python3 ~/.claude/skills/sops-secrets/scripts/inject.py <生ファイルパス> <カテゴリ名>
-# → secrets/<カテゴリ名>/filename.env.age が生成される
+# 2. encrypt and place in dotfiles (the .age extension is added automatically; format is decided by extension: .env → dotenv, .json → json, others → binary)
+# the Agent calls the substance directly (see "Note when the Agent runs it" above)
+python3 ~/.claude/skills/sops-secrets/scripts/inject.py <raw file path> <category name>
+# → secrets/<category name>/filename.env.age is generated
 
-# 3. 生成確認（.age が存在すること。macOS は RAM ディスクを解放:
-#    umount /Volumes/ramdisk && hdiutil detach "$RAMDISK"）
-ls ~/dotfiles/secrets/<カテゴリ名>/
+# 3. confirm generation (the .age exists. on macOS release the RAM disk:
+#    umount /Volumes/ramdisk && hdiutil detach "$RAMDISK")
+ls ~/dotfiles/secrets/<category name>/
 
-# 4. コミット
+# 4. commit
 cd ~/dotfiles && git add -A && git commit -m "..."
-# 5. 各デバイスで pull → rebuild すると新しい secret が復号される
-#    （nixos-rebuild / darwin-rebuild / home-manager switch は user が実施。Agentは実行しない）
+# 5. on each device, pull → rebuild decrypts the new secret
+#    (the user runs nixos-rebuild / darwin-rebuild / home-manager switch. The Agent does not)
 ```
 
-## secret をローテーション・他システムと同期する（GitHub webhook secret 等）
+## Rotating a secret or syncing it with another system (GitHub webhook secret, etc.)
 
-**Agentは`sops --decrypt`で既存secretを読み出そうとしてはいけない**。`secrets/`の復号はJSON/binary/dotenv問わずAgentには許可されておらず（`inject`による新規書き込みだけが許可されている）、分類器に必ずブロックされる。値が必要になった時点で詰むので、**最初から復号が絶対に要らない順序**で進めること。
+**The Agent must not try to read an existing secret with `sops --decrypt`.** Decrypting `secrets/` is not permitted to the Agent for JSON/binary/dotenv alike (only new writes via `inject` are permitted), and the classifier always blocks it. You get stuck the moment the value is needed, so **proceed from the start in an order that absolutely never needs decryption**.
 
-**この順序は「念のため」ではなく必須**: `inject.py`は暗号化に成功すると`src.unlink()`で元の平文ファイルを自分で削除する（`scripts/inject.py`）。つまり`inject`を先に実行した時点で、その回に使った平文はAgentの手元から完全に消え、後から取り戻す唯一の手段（`sops --decrypt`）はAgentには許可されていない。だから同期先への配布は必ずinjectより前に終わらせる。
+**This order is not "just in case" but mandatory**: when `inject.py` succeeds in encrypting, it deletes the original plaintext file itself with `src.unlink()` (`scripts/inject.py`). That is, once `inject` is run first, the plaintext used that time disappears completely from the Agent's hands, and the only means to get it back later (`sops --decrypt`) is not permitted to the Agent. So distribution to sync destinations must always finish before inject.
 
-1. RAMディスク上で新しい値を生成する（既存値を読みに行かない。値ごと作り直す）
-2. **平文がまだ自分の手元にある間に**、同期先すべてに反映する（例: `gh api -X PATCH .../hooks/{id} -f config[secret]=@<RAMディスク上のファイル>` でGitHub webhook secretを更新）。`-f config[secret]=<値>`のように値をコマンド文字列に直接埋め込まず、`@<ファイルパス>`でファイル参照にすること（値がBashコマンドの引数として露出すると、それ自体が別途分類器にブロックされ得る）
-3. 全ての同期先への反映が完了してから、最後に `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <RAMディスク上のファイル> <カテゴリ名>` で暗号化してdotfilesに配置する（成功時に元ファイルは自動で消える。手動削除は不要）
-4. `inject`が何らかの理由で失敗した場合は、RAMディスク上のファイルはまだ残っているので再実行できる。失敗を`sops --decrypt`で復旧しようとしない
+1. Generate the new value on a RAM disk (do not go read the existing value. Recreate the value itself)
+2. **While the plaintext is still in your hands**, apply it to all sync destinations (e.g. update the GitHub webhook secret with `gh api -X PATCH .../hooks/{id} -f config[secret]=@<file on RAM disk>`). Do not embed the value directly in the command string as in `-f config[secret]=<value>`; reference a file with `@<file path>` (if the value is exposed as a Bash command argument, that in itself may be blocked separately by the classifier)
+3. After all sync destinations are updated, finally encrypt and place in dotfiles with `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file on RAM disk> <category name>` (on success the original file is deleted automatically. No manual deletion needed)
+4. If `inject` fails for some reason, the file on the RAM disk still remains, so you can rerun. Do not try to recover from failure with `sops --decrypt`
 
-途中で失敗して`sops --decrypt`に頼りたくなった場合は、そこで止めて user に値の受け渡しを依頼する（回避しようとしない）。
+If you fail partway and want to rely on `sops --decrypt`, stop there and ask the user to hand over the value (do not try to work around it).
 
-## カテゴリと format
+## Categories and format
 
-| カテゴリ | format |
+| Category | format |
 |---|---|
-| `legacyBinaryCategories`（`devices/secrets.nix`）に列挙したカテゴリ | binary 固定（拡張子による自動判定を使わない） |
-| それ以外の全カテゴリ | 拡張子で自動判定: `.env`→dotenv, `.json`→json, その他→binary |
+| Categories listed in `legacyBinaryCategories` (`devices/secrets.nix`) | Fixed binary (does not use automatic judgment by extension) |
+| All other categories | Judged automatically by extension: `.env`→dotenv, `.json`→json, others→binary |
 
-- 新カテゴリは `devices/secrets.nix` の変更不要。`inject` で入れるだけで自動登録される
-- JSON/YAML を「ファイル全体」で配置したい場合は json 自動判定（キー抽出）を避ける。カテゴリを `legacyBinaryCategories` に追加し、`sops -e --input-type binary --output-type binary -i <ファイル>` で暗号化する
+- A new category needs no change to `devices/secrets.nix`. Just putting it in with `inject` registers it automatically
+- To place a JSON/YAML as "the whole file", avoid json auto-judgment (key extraction). Add the category to `legacyBinaryCategories` and encrypt with `sops -e --input-type binary --output-type binary -i <file>`
 
 ## 復号確認
 
 ```bash
-# dotenv 形式
-sops --decrypt --input-type dotenv --output-type dotenv secrets/<カテゴリ>/<ファイル名>.env.age
+# dotenv format
+sops --decrypt --input-type dotenv --output-type dotenv secrets/<category>/<file name>.env.age
 
-# binary 形式（legacyBinaryCategories 所属カテゴリ）
-sops --decrypt --output-type binary secrets/<カテゴリ>/<ファイル名>.age
+# binary format (categories in legacyBinaryCategories)
+sops --decrypt --output-type binary secrets/<category>/<file name>.age
 ```
 
-## 新デバイス追加・トラブルシューティング
+## Adding a new device and troubleshooting
 
-順序を誤ると SOPS デッドロック（鍵未登録 → 復号失敗 → Home Manager 破損 → TTY 送り）になる。**鍵登録 → 既存 secret 再暗号化 → ビルド**の順を厳守する。再暗号化は format ごとに2回に分ける（dotenv は `.age` 拡張子から JSON と誤判定されるため `--input-type dotenv` が要る。1本の `find` で済ませると dotenv 分だけ黙って失敗し、その1ファイルが原因で `sops-install-secrets` が全体を中断する）。
+Getting the order wrong leads to a SOPS deadlock (key unregistered → decryption fails → Home Manager breaks → dumped to TTY). Strictly keep the order **key registration → re-encryption of existing secrets → build**. Re-encryption is split into two runs by format (dotenv is misjudged as JSON from the `.age` extension, so `--input-type dotenv` is needed. Doing it in one `find` makes only the dotenv part fail silently, and that one file causes `sops-install-secrets` to abort entirely).
 
-手順の詳細とエラー別対処は作業マシンの OS で選ぶ:
+For detailed procedures and handling by error, choose by the OS of the working machine:
 
-- Linux（linux-desktop 等から）: [references/linux.md](references/linux.md)
-- macOS（macbook から）: [references/macos.md](references/macos.md)
+- Linux (from linux-desktop, etc.): [references/linux.md](references/linux.md)
+- macOS (from macbook): [references/macos.md](references/macos.md)
 
-Home Manager から secret を参照するときは `/run/secrets/...` を文字列で直書きせず、`config.lib.file.mkOutOfStoreSymlink` + `osConfig.sops.secrets."<KEY>".path` を使う。
+When referencing a secret from Home Manager, do not write `/run/secrets/...` directly as a string; use `config.lib.file.mkOutOfStoreSymlink` + `osConfig.sops.secrets."<KEY>".path`.

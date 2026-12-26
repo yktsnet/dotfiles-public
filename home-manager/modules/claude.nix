@@ -1,10 +1,10 @@
 { lib, config, ... }:
 let
-  # コピー元はストアパスで持つ。`"${config.home.homeDirectory}/dotfiles"` のような生の
-  # パス文字列にすると、配る中身が変わっても activation script の文字列が変わらない。
-  # home-manager の世代が同一になり、nixos-rebuild switch は変化のないユニットを
-  # 再起動しないため home-manager-<user>.service が動かず、変更が ~/.claude へ届かない。
-  # ストアパスなら内容がハッシュに乗るので、世代が変わって必ず配り直される。
+  # The copy source is held as a store path. With a raw path string such as
+  # `"${config.home.homeDirectory}/dotfiles"`, the activation script string does not change even
+  # when the deployed content does. The home-manager generation stays the same, nixos-rebuild switch
+  # does not restart unchanged units, so home-manager-<user>.service does not run and changes never reach ~/.claude.
+  # With a store path the content is part of the hash, so the generation changes and it is redeployed.
   claudeSrc = ../../.claude;
   guideDir = ../config/claude;
   guides = [ "common.md" ] ++ config.claude.extraGuides;
@@ -15,26 +15,26 @@ in
     type = lib.types.listOf lib.types.str;
     default = [ ];
     description = ''
-      common.md の後ろに連結する追加ガイド（home-manager/config/claude/ 配下のファイル名）。
-      フリート固有の規約は、それが意味を持たない機へ配らないよう分離する。
+      Additional guides appended after common.md (file names under home-manager/config/claude/).
+      Keep fleet-specific rules separate so they are not deployed to machines where they mean nothing.
     '';
   };
 
-  # `~/.claude` 配下（settings.json / CLAUDE.md / skills / hooks / agents）は本リポの
-  # `.claude/` と `home-manager/config/claude/` を正本とし、activation script で
-  # 実体コピーして配置する。symlink ではなく実体コピーにしているのは、WSL 環境では
-  # Nix ストアへのシンボリックリンクが Windows 側（\\wsl.localhost\）から読めないため。
+  # Under `~/.claude` (settings.json / CLAUDE.md / skills / hooks / agents), this repo's
+  # `.claude/` and `home-manager/config/claude/` are the source of truth, and an activation
+  # script deploys them as real copies. Real copies rather than symlinks because on WSL
+  # symlinks into the Nix store cannot be read from the Windows side (\\wsl.localhost\).
   #
-  # この配置方式の帰結として `~/.claude` 側は生成物になる。Agent が
-  # `~/.claude/settings.json` 等を直接編集しても次回の switch で消えるため、
-  # `.claude/hooks/block-live-claude-config-edit.sh` が編集を拒否し、
-  # 生成元（本リポの `.claude/`）へ誘導する。
+  # As a consequence, the `~/.claude` side is generated output. An agent editing
+  # `~/.claude/settings.json` etc. directly would lose it at the next switch, so
+  # `.claude/hooks/block-live-claude-config-edit.sh` denies the edit and points to
+  # the source (this repo's `.claude/`).
   config.home.activation.claude-config = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     dst="$HOME/.claude"
     rm -rf "$dst/settings.json" "$dst/CLAUDE.md" "$dst/skills" "$dst/hooks" "$dst/agents"
     install -Dm644 "${claudeSrc}/settings.json" "$dst/settings.json"
-    # 生成元を .claude/ の外に置くのは、本リポ自身で作業するとき
-    # グローバル指示とプロジェクト指示として同一内容が二重に読まれるため
+    # The source is kept outside .claude/ because when working on this repo itself the same
+    # content would be read twice, as global instructions and as project instructions
     cat ${guidePaths} > "$dst/CLAUDE.md"
     chmod 644 "$dst/CLAUDE.md"
     cp -rL "${claudeSrc}/skills" "$dst/skills"

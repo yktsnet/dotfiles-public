@@ -3,31 +3,31 @@
 @context/conventions.md
 @context/structure.md
 
-Claude Code は本ファイルを最優先の指示として実行すること。
+Claude Code must treat this file as its highest-priority instructions.
 
-## フェーズ
+## Phase
 
-このリポは Issueドリブン期である。
+This repo is in the Issue-driven phase (Issueドリブン期).
 
-## 動作フロー
-- 起動時に `issues/` 内の対象 Issue（`status: open`）を確認する。
-- 実装開始前に `context/conventions.md` と `context/structure.md` を読み、規約と構造を把握する。
-- ローカル環境にて `claude/{id}-{branch-slug}` ブランチ上で作業していることを認識する（ブランチと worktree は入口の `i` が作成済み）。
-- 実装・検証・ローカルコミットは `pr-workflow` スキル（`.claude/skills/pr-workflow/SKILL.md`）の手順に従う。実装してコミットしたら確認者の判定を受け、user に見てもらうもの（使い心地・起票時の合意から外れたこと・実機）があるときだけ止まって確認を受け、指摘を直す。見るものが無いとき、または OK を受けたら Issue を閉じて PR を出す。マージは user が `i` か GitHub で押す。
+## Workflow
+- On startup, check the target Issue (`status: open`) in `issues/`.
+- Before implementing, read `context/conventions.md` and `context/structure.md` to learn the conventions and structure.
+- Be aware that you are working in the local environment on the `claude/{id}-{branch-slug}` branch (the branch and worktree have already been created by the `i` entry point).
+- For implementation, verification, and local commits, follow the steps of the `pr-workflow` skill (`.claude/skills/pr-workflow/SKILL.md`). After implementing and committing, get the verifier's (確認者) verdict; stop for confirmation only when there is something for the user to look at (usability, departures from what was agreed when the Issue was filed, real hardware), and fix what they point out. When there is nothing to look at, or once you get an OK, close the Issue and open a PR. The user performs the merge via `i` or on GitHub.
 
-## コマンド
-- Flake 評価チェック: `nix flake check`
-- フォーマット: `nix fmt`
-- Zsh 構文チェック: `zsh -n home-manager/modules/zsh/functions/<file>.sh`
+## Commands
+- Flake evaluation check: `nix flake check`
+- Format: `nix fmt`
+- Zsh syntax check: `zsh -n home-manager/modules/zsh/functions/<file>.sh`
 
-## アーキテクチャの要点
-- Nix Flakes で macOS（nix-darwin）と Linux（NixOS）の開発機を一元管理する。OS 差は Nix 側で `pkgs.stdenv.isDarwin`、シェル側で `home-manager/modules/zsh/functions/os.sh` のシムに閉じ込める。
-- デバイス定義は `devices/`（共通は `common/`、デバイス別は `<device>/`）、ユーザ環境は `home-manager/`（`config/` と `modules/`）。
-- Issue 駆動の役割分離ワークフローを支える Zsh マクロは `home-manager/modules/zsh/functions/`。
-- 機密の実値は `secrets-agents/` に分離し、公開リポには載せない（読み書き禁止）。
+## Architecture essentials
+- Nix Flakes centrally manage the macOS (nix-darwin) and Linux (NixOS) development machines. Confine OS differences to `pkgs.stdenv.isDarwin` on the Nix side and to the shims in `home-manager/modules/zsh/functions/os.sh` on the shell side.
+- Device definitions are in `devices/` (shared parts in `common/`, per-device in `<device>/`); the user environment is in `home-manager/` (`config/` and `modules/`).
+- The Zsh macros supporting the role-separated, Issue-driven workflow are in `home-manager/modules/zsh/functions/`.
+- Real secret values are separated into `secrets-agents/` and are not published in the public repo (no reading or writing).
 
 ## 検証手段
-- PR 前の Agent 側確認は `nix flake check`（評価エラーの検出）と `zsh -n`（構文チェック）まで。
-- 実適用（`nixos-rebuild` / `darwin-rebuild` / `home-manager switch`）は user が各デバイスで実施。手順は PR の `## 検証手順` に記載する。
+- Agent-side checks before a PR go only as far as `nix flake check` (detects evaluation errors) and `zsh -n` (syntax check).
+- The user performs actual application (`nixos-rebuild` / `darwin-rebuild` / `home-manager switch`) on each device. Describe the steps under `## 検証手順` in the PR.
 
-> 禁止・強制（rebuild 系・flake.lock 編集・secrets 読み書き・git push 等の遮断）は `.claude/settings.json` の deny と `.claude/hooks/` の PreToolUse フックで管理する。本ファイルには書かない。
+> Prohibitions and enforcement (blocking rebuild commands, flake.lock edits, secrets reads/writes, git push, and so on) are managed by the deny list in `.claude/settings.json` and the PreToolUse hooks in `.claude/hooks/`. Do not write them in this file.
