@@ -70,7 +70,7 @@ Development runs in two phases, **handing over the driving documents**. In the l
 
 Checking is not left to human attention.
 
-**Mechanisms**: what must not be crossed (`rebuild` commands, edits to `flake.lock`, the secrets mapping) is stopped by deny rules and hooks. Each hook's rejection message states why it stopped and the correct route, because a rejected agent tries something else and what it tries comes from the message. For outward-facing documents or when requested, the writer passes them to the proofreader (jp-proofreader) and reviewer (md-reviewer).
+**Mechanisms**: what must not be crossed (`rebuild` commands, edits to `flake.lock`, the secrets mapping) is stopped by deny rules and hooks. Each hook's rejection message states why it stopped and the correct route, because a rejected agent tries something else and what it tries comes from the message. For outward-facing documents or when requested, the writer passes them to the proofreader (jp-proofreader).
 
 **Separate contexts**: when the same model builds and checks, it cannot notice on its own that it has gone off course. The consultant designs the Issue, the executor implements it, and the verifier checks the work against the Issue alone. The verifier is never given the executor's explanation, because it would then read the work through the executor's intent and lose sight of where it drifts from the promise. The executor also writes the tests, and an expected value copied from the implementation's output passes along with the bug, so the verifier re-derives the expected values of the tests used as evidence from the Issue on its own.
 
