@@ -84,7 +84,7 @@ Before adding a subagent (a definition in `.claude/agents/`, or one launched wit
 
 - **Add it only at steps where the judge is the same as the maker.** Adding it at a step already checked by a separate context (separation of advisor (相談者) and implementer (実行者), a new session,
   user approval) only increases checkers and does not reduce oversights
-- There are only three reasons to add one: objectivity (separating judgment from the maker; `md-reviewer`), speed (keeping heavy reading or output out of
+- There are only three reasons to add one: objectivity (separating judgment from the maker; `jp-proofreader`), speed (keeping heavy reading or output out of
   the parent; the separation of reading in 5, `screen-operator`), and automation (removing, of the checks the user carries, those that can be written and handed over)
 - **Pass only the contract.** Pass the Issue file or the list of targets, not the parent's view or explanation. If passed, the receiver
   reads on that premise and the separation loses meaning

@@ -16,7 +16,6 @@
 | 保証 | [guarantee-audit](guarantee-audit/SKILL.md) | テスト方針（GDD）・テストに保証を付ける手順と、一覧を書き出すスクリプト |
 | | [mvp-docs](mvp-docs/SKILL.md) | 立ち上げ期の PLAN.md / JUDGE.md |
 | 確認 | [screen-operator](../agents/screen-operator.md) | 画面を操作して確かめる subagent |
-| | [md-reviewer](../agents/md-reviewer.md) | 文書の組み立てを jp-writing で点検する subagent |
 | 前提 | [nix-tool-install](nix-tool-install/SKILL.md)・[sops-secrets](sops-secrets/SKILL.md)・[jp-writing](jp-writing/SKILL.md) | Nix 経由の導入・機密の暗号化・文書の組み立てと文章の規範 |
 
 分業（起票・実装・確認・PR）の skill と subagent は [sdlc-kit](https://github.com/yktsnet/sdlc-kit) が持つ。
