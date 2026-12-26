@@ -2,7 +2,7 @@
 
 This holds the criteria and procedure for a repo's scaffolding. The design intent is three points. **The hygiene line is uniform across all repos; scaffolding is added only to shared repos** (even light repos meet the minimum line. Do not layer onto a repo what user settings suffice for). **Write prohibitions in settings and keep instruction files short**. **Give the Agent a means of verification and have it self-check before a PR**.
 
-The CI/CD criteria are in `cicd.md` (also read the Deploy section of `readme.md`). Operation around Issues is the domain of the `local-issue` Skill, README content of the readme stage (`readme.md`), and diagrams of the `mermaid-diagram` Skill; do not touch them at this stage.
+The CI/CD criteria are in `cicd.md` (also read the Deploy section of `readme.md`). README content belongs to the readme stage (`readme.md`), and diagrams to the `mermaid-diagram` Skill; do not touch them at this stage.
 
 Run it on a repo with working source code. Even for a new repo, compose it after the first code exists. At a stage without code, neither category nor verification method can be read.
 
@@ -14,7 +14,7 @@ Read from existing source code and settings. **For items that cannot be read, do
 |---|---|---|
 | Category | Config / Logic / Web / Tool | deny/allow, verification method, CI |
 | Visibility | Public / Private | LICENSE, need for CI |
-| Sharing | Shared / owner-only | Need for settings.json, pr-workflow, dependabot, ruleset, guarantee ledger |
+| Sharing | Shared / owner-only | Need for settings.json, dependabot, ruleset, guarantees |
 | Stack | e.g. Go+Vue / Python+React / Astro / Nix | Commands, conventions, CI steps |
 | Verification method | e.g. `make test` / `nix flake check` | CLAUDE.md, CI |
 
@@ -43,7 +43,7 @@ Choose verification methods that **run without additional installation**. No glo
 
 Check in `.claude/settings.json` (`.local.json` is for gitignored personal overrides). The templates are `settings-json-{type}.json`.
 
-- **deny (common)**: block only `git push --force *` and `git push -f *`. Do not block `git push origin main` itself. The division that the implementer (実行者) neither pushes to main nor merges is already set in `pr-workflow`, so do not lay the same prohibition twice
+- **deny (common)**: block only `git push --force *` and `git push -f *`. Do not block `git push origin main` itself.
 - **deny (added per category)**: Config = apply commands (`*-rebuild *`, etc.), secret reads/writes, lock file edits / Logic = production startup, external side effects (real orders, real sends, real billing) / Web = deploy CLIs (`wrangler`, etc.) / Tool = side-effect commands according to role. Do not let the Agent hold the deploy path (`ssh` and `rsync` too for repos where a setup distributing to remotes remains)
 - **allow (common)**: `Bash(git *)`, `Bash(gh pr *)`. deny takes priority for push, so they coexist. To have things outside the repo read (secret dictionaries, etc.), add to `permissions.additionalDirectories`
 - **allow (per category)**: Config = parsers and syntax checks / Logic = language runtimes (block production commands individually by deny) / Web = `npm run *`, test runners, build CLIs
@@ -97,7 +97,7 @@ Fill only the `<!-- FILL: description -->` spots of the template and change noth
 | `dependabot-base.yml` | `.github/dependabot.yml` (only shared repos with CI) |
 | `dependabot-auto-merge.yml` | `.github/workflows/dependabot-auto-merge.yml` (same. Operation is `cicd.md` §6) |
 
-In shared repos, `cp` the canonical file (this repo's `.claude/skills/pr-workflow/SKILL.md`; in a running environment, the one home-manager placed in `~/.claude/skills/`) as is to `.claude/skills/pr-workflow/SKILL.md` (it has no FILL and is designed to delegate the verification method to the repo's CLAUDE.md). Also create `issues/done/.gitkeep`. In owner-only repos, writing how to work in a few lines in CLAUDE.md is enough.
+In shared repos, bring in the workflow units of [sdlc-kit](https://github.com/yktsnet/sdlc-kit). In owner-only repos, writing how to work in a few lines in CLAUDE.md is enough.
 
 ## 5. Deterministic checks
 
@@ -119,6 +119,5 @@ In shared repos, also check the following.
 
 ```
 [ ] .claude/settings.json present (valid JSON, push --force/-f in deny, attribution empty)
-[ ] skills/pr-workflow/SKILL.md present and non-empty
 [ ] If there is CI, dependabot.yml (grouping + cooldown for registry ecosystems and github-actions) + auto-merge workflow (cicd.md §6)
 ```

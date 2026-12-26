@@ -41,7 +41,7 @@ When a new divergence is approved to "stay as a difference", add it here in one 
 
    The parent **rereads the quoted locations to verify** the returned candidates. Drop candidates that cannot be verified. The subagent only reads; the parent does editing and approval
 2. Look for divergences from the following viewpoints
-   1. Contradictions inside the standard guides (e.g. standards differing between `guarantee-audit/SKILL.md` and `local-issue/SKILL.md`)
+   1. Contradictions inside the standard guides (e.g. standards differing between `guarantee-audit/SKILL.md` and `repo-ship/SKILL.md`)
    2. Divergence between CLAUDE.md and the standard guides (whether the CLAUDE.md side was left behind by a guide update)
    3. Divergence between a Skill's `description:` and its body
    4. Broken references: statements in prose that point to skills, functions, or headings that do not exist. Missing targets of Markdown relative links, and skills not linked from the list in `.claude/skills/README.md`, are detected and failed by `scripts/check-refs.py` in CI, so the inventory does not read for them

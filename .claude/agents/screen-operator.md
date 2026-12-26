@@ -1,8 +1,8 @@
 ---
 name: screen-operator
-description: Operates a running UI in a headless browser, follows the given route, and returns what was seen at each step with screenshots. Does not judge pass/fail. In pr-workflow, the implementer calls it before showing the user a change that appears on screen.
+description: Operates a running UI in a headless browser, follows the given route, and returns what was seen at each step with screenshots. Does not judge pass/fail. Called, for example, before showing the user a change that appears on screen.
 tools: Bash, Read, Write
-model: claude-sonnet-5-5
+model: sonnet
 ---
 
 # Screen operator

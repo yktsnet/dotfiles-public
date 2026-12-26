@@ -20,7 +20,7 @@ This writes the order of stages that get a repo into a publishable shape, and ju
 
 The order is fixed; do not re-judge it each time. Decide scaffolding and core message first, and write the README in earnest afterwards. Translate the English version after the Japanese README has settled (translating first means doing it twice).
 
-`guarantee-audit` is outside this order. Insert it before readme only for shared repos that have tests (because the README links to the ledger).
+`guarantee-audit` is outside this order. Insert it before readme only for shared repos that have tests (because the README links to the index of guarantees).
 
 ## Choosing a stage
 
@@ -34,9 +34,9 @@ A shared repo is a repo developed by someone other than the owner, or a repo you
 
 | Scaffolding | Shared repo | Owner-only repo |
 |---|---|---|
-| `.claude/settings.json` and a copy of `pr-workflow` | Put them | Do not. The force push deny and attribution are applied by user settings (`~/.claude/settings.json`). Write how to work in a few lines in CLAUDE.md |
+| `.claude/settings.json` | Put it | Do not. The force push deny and attribution are applied by user settings (`~/.claude/settings.json`). Write how to work in a few lines in CLAUDE.md |
 | dependabot, auto-merge, ruleset | Add if there is CI | Do not add. Update PRs just pile up |
-| Guarantee ledger (`guarantee-audit`) | Lay if there are tests | Do not lay |
+| Guarantees marked next to the tests (`guarantee-audit`) | Mark them if there are tests | Do not |
 
 ## Do not commit
 

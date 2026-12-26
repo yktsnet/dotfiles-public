@@ -25,7 +25,7 @@ I may write a draft of PLAN.md. But the completion conditions and scope are sett
 
 ## 0.5. Connection with phases (judge before starting)
 
-**This Skill only writes documents and does not decide whether implementation is allowed.** Who implements follows the phase declared in the repo's CLAUDE.md and the role separation of the `local-issue` skill. Read those for the judgment. Do not copy it here.
+**This Skill only writes documents and does not decide whether implementation is allowed.** Who implements follows the repo's CLAUDE.md.
 
 Do not go straight from the written PLAN into code. Route A (renovation proposal) is not a driving document of the MVP phase, so it may be written regardless of phase.
 
@@ -109,6 +109,6 @@ Use only **the applicable** sections from the template headings. Delete sections
 
 ## 6. Exit
 
-When handing to implementation: in the Issue-driven phase, hand one line of PLAN's action plan to `local-issue` as one Issue. Otherwise the advisor (相談者) implements directly and returns to JUDGE.md each time a judgment is made.
+When handing to implementation: implement as is, returning to JUDGE.md each time a judgment is made. In repos that cut work into Issues, make one line of PLAN's action plan one GitHub Issue before starting.
 
 When it is time to write the README, hand it to the readme stage of `repo-ship`. The three-way sorting of PLAN (discard progress / scope to README / concept definitions to `context/domain.md`) and deletion are its job, not done by this skill.

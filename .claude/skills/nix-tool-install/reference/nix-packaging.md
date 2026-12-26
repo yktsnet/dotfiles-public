@@ -35,7 +35,7 @@ If external assets such as a browser are needed at runtime, wrap with `symlinkJo
 
 ## Rust tools — `buildRustPackage`
 
-The model is `home-manager/modules/ctx.nix` in the repo.
+A build script that goes to the network during the build (such as `ort-sys` fetching the ONNX Runtime prebuilt) fails name resolution in the NixOS sandbox. It passes on macOS because Nix has the sandbox off there by default. If an environment variable stops the download, point it at the library in nixpkgs. When the workspace has several crates, build only the binary you need with `cargoBuildFlags = [ "-p" "<crate>" ]`.
 
 ```nix
 pkgs.rustPlatform.buildRustPackage rec {

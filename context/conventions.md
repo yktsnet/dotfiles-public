@@ -5,7 +5,7 @@ Common rules for writing and editing code (how to write it). For the directory l
 ## 1. Tech stack
 - **Nix Flakes**: unified management of NixOS (GUI and headless VPS) and macOS (nix-darwin).
 - **home-manager**: declaratively manages the user environment (TUI toolchain and dotfiles).
-- **Zsh**: shell macros for the Issue-driven workflow (`home-manager/modules/zsh/functions/`).
+- **Zsh**: shims that absorb OS differences (`home-manager/modules/zsh/functions/`).
 
 ## 2. Code style
 - Keep Nix consistent with `nix fmt` (formatter). Split attribute sets into modules by purpose and place them in `home-manager/modules/`.

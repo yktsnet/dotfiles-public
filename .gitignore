@@ -13,8 +13,6 @@ result-*
 __pycache__/
 *.pyc
 
-# Actual persistent memory (facts about the individual user; memory.nix creates the symlink)
-memory/
 
 # sops (actual files are private. .sops.yaml.example and secrets/.gitkeep are tracked)
 .sops.yaml
