@@ -1,73 +1,73 @@
 ---
 name: memory-write
-description: 永続メモリ（~/memory/）への書き込みが gate-memory-write.sh に止められたときの手順。書き場の振り分け・要否の判定・user への提案・書式を決める。既存メモリの更新・削除・圧縮にも使う。
+description: Procedure for when a write to persistent memory (永続メモリ, ~/memory/) is stopped by gate-memory-write.sh. Decides where to write, whether it is needed, how to propose it to the user, and the format. Also used for updating, deleting, and compressing existing memories.
 disable-model-invocation: true
 ---
 
 # memory-write
 
-`gate-memory-write.sh` が `~/memory/` への書き込みを `ask` で止めた。ここに来た時点で、私は
-「書く」と決めてドラフトを持っている。**その判断を一度ほどく。**
+`gate-memory-write.sh` stopped a write to `~/memory/` with `ask`. By the time you are here, you have already
+decided "to write" and hold a draft. **Undo that decision once.**
 
-順に通す。1つでも落ちたら、書かずに済ませるか、別の場所へ持っていく。
+Go through these in order. If it fails even one, either do without writing it or take it somewhere else.
 
 ---
 
-## 1. 書き場は本当にここか
+## 1. Is this really where it belongs?
 
-既にある置き場のほうが、ほぼ常に正しい。**メモリは最後の置き場である。**
+An existing place is almost always right. **Memory is the last resort.**
 
-| 書こうとしている中身 | 本当の書き場 |
+| What you are about to write | Where it really belongs |
 |---|---|
-| 「〜するとき」と条件を言える手順・規範 | 該当する skill。無ければ `skill-dev` で新規作成 |
-| 共通の基準・ガイド | それを使う skill の `SKILL.md` か `reference/` |
-| ツール導入・環境ナレッジ | そのツールを配線する `.nix` の直上、または設定の置き場（`home-manager/config/<app>/README.md`）。nixpkgs 外の入れ方は `nix-tool-install` skill の `reference/` |
-| そのリポの構造・規約・運用 | そのリポの `CLAUDE.md` / `context/` |
-| コードの非自明な前提・制約・罠 | **そのコードの直上のコメント** |
-| 実験・検証の記録 | そのリポの台帳（`note/` 等） |
-| 実値・接続情報 | `secrets-agents/`（sops 管理。Agent は書けないので user に渡す） |
-| 人が読むための資料（記事化プラン・読書ノート等） | AI に読ませない人間用の置き場 |
+| A procedure or norm whose condition you can state as "when doing ..." | The relevant skill. If there is none, create one with `skill-dev` |
+| A common standard or guide | The `SKILL.md` or `reference/` of the skill that uses it |
+| Tool installation or environment knowledge | Right above the `.nix` that wires the tool, or where its config lives (`home-manager/config/<app>/README.md`). Ways to install things outside nixpkgs are in the `reference/` of the `nix-tool-install` skill |
+| That repo's structure, conventions, operation | That repo's `CLAUDE.md` / `context/` |
+| Non-obvious assumptions, constraints, pitfalls of code | **A comment right above that code** |
+| Records of experiments and verification | That repo's ledger (`note/`, etc.) |
+| Real values and connection information | `secrets-agents/` (sops-managed. The Agent cannot write it, so hand it to the user) |
+| Material for people to read (article plans, reading notes, etc.) | A place for humans that AI is not made to read |
 
-判定は「**この知識を必要とする人は、どのファイルを開いているか**」で行う。そのファイルに書く。
+Judge by "**which file does the person who needs this knowledge have open?**" Write it in that file.
 
-実例（過去に memory から追い出したもの）:
+Actual examples (things previously evicted from memory):
 
-- 「worktree 中の main 直接編集は正当」→ その前提で動く関数の直上（`zsh/functions/aiagent.sh`）
-- 「特定バージョンのツールが録画環境で起動しない」→ そのツールを使う skill
-- 「ある端末で作業ツリーが dirty に見えるのは正常」→ そのリポの `CLAUDE.md`
-- 「記事サイトの内部リンク形式」→ その記事を書く skill
+- "Directly editing main while in a worktree is legitimate" → right above the function that works on that premise (`zsh/functions/aiagent.sh`)
+- "A specific version of a tool does not start in the recording environment" → the skill that uses that tool
+- "It is normal for the working tree to look dirty on a certain machine" → that repo's `CLAUDE.md`
+- "Internal link format of the article site" → the skill that writes those articles
 
-既存の置き場に一言足せば済むなら、それが答え。**二重に持つと必ず片方が腐る。**
+If adding a phrase to an existing place is enough, that is the answer. **Holding it twice always lets one side rot.**
 
-## 2. 二つの試験
+## 2. Two tests
 
-上のどれでもなかった。次を**両方**満たすときだけ、メモリが正しい。
+It was none of the above. Memory is right only when **both** of the following are met.
 
-**(a) そこにしか無い** — コード・git 履歴・docs・skill のどれからも導けない。
-なぜそう決めたか / 何を試して却下したか / 実測してどうだったか、が該当する。
+**(a) It exists only there** — it cannot be derived from code, git history, docs, or skills.
+Why it was decided that way / what was tried and rejected / how it turned out when measured, fall here.
 
-**(b) 次に行動を変える** — 知っていると私の判断・提案が変わる。
+**(b) It changes the next action** — knowing it changes your judgments and proposals.
 
-**判別法:** 「これを読まずに作業したら、私は具体的に何を間違えるか」を1文で言う。言えないなら書かない。
+**How to tell:** say in one sentence "if I work without reading this, what specifically will I get wrong?" If you cannot say it, do not write it.
 
-- ○ 「age 鍵を restic リポの中に入れて、循環に気づかないまま復元不能にする」
-- ○ 「HTTPS の clone URL を貼って、仕事用リポを私用アカウントで push する」
-- ✗ 「バッテリーが76%だと知らずに……」→ 何も起きない。書かない
+- ○ "I would put the age key inside the restic repo and, without noticing the cycle, make restoration impossible"
+- ○ "I would paste an HTTPS clone URL and push a work repo with a personal account"
+- ✗ "Without knowing the battery was at 76%..." → nothing happens. Do not write it
 
-落ちる典型:
+Typical failures:
 
-| 書こうとしたもの | なぜ落ちるか |
+| What you tried to write | Why it fails |
 |---|---|
-| 実装が完了した作業の記録 | git log が持つ |
-| リポの現在の構造 | 読めば分かる |
-| バージョン番号・リリース状況 | すぐ腐る |
-| 「残タスク」「〜する予定」 | Issue が持つ |
-| デバイスのスペック・ヘルス値 | 知っても判断が変わらない |
-| 完了した移行・退役の経緯 | 現状だけ docs に書き、経緯は捨てる |
+| Record of work whose implementation is complete | git log has it |
+| The repo's current structure | Reading it shows it |
+| Version numbers, release status | Rots quickly |
+| "Remaining tasks", "plan to ..." | Issues hold them |
+| Device specs and health values | Knowing them does not change judgment |
+| History of completed migrations and retirements | Write only the current state in docs and discard the history |
 
-## 3. user に提案する
+## 3. Propose to the user
 
-ここまで通ったものだけを出す。**黙って書かない。** 提案には次を含める。
+Present only what has passed this far. **Do not write silently.** Include the following in the proposal.
 
 ```
 memory に残すことを提案します。
@@ -79,35 +79,35 @@ memory に残すことを提案します。
 <本文のドラフト全文>
 ```
 
-user が「覚えておいて」と明示的に頼んだ場合も、宛先とドラフトは見せる。**承認されるまで書かない。**
+Even when the user explicitly asks you to "remember this", show the destination and draft. **Do not write until approved.**
 
-## 4. 書式
+## 4. Format
 
-`~/memory/<slug>.md` の1ファイル1事実。**サブディレクトリも索引ファイルも作らない**（`ls ~/memory/` が索引）。
+One fact per file at `~/memory/<slug>.md`. **Create neither subdirectories nor index files** (`ls ~/memory/` is the index).
 
 ```markdown
 ---
-name: <kebab-case。ファイル名と一致させる>
-description: <1行。何が書いてあるかではなく、何が言えるかを書く>
+name: <kebab-case; must match the file name>
+description: <one line: not what is written in it, but what it lets you say>
 ---
 
-<結論から書く。相対日付（「先週」）は絶対日付に直す>
+<start with the conclusion; convert relative dates ("last week") to absolute dates>
 
-**Why:** <そう判断した理由。ここが本体>
+**Why:** <why it was judged so; this is the core>
 
-**How to apply:** <次に私が何を変えるか>
+**How to apply:** <what I will change next>
 ```
 
-- 関連するメモリは `[[name]]` で結ぶ。**存在しない名前へは張らない**（索引が無いので切れたリンクは誰も直さない）
-- 経緯を時系列で並べない。今そうである理由だけを書く
-- 進捗・バージョン・完了報告を本文に混ぜない（1件が腐ると全体の信用が落ちる）
-- 日本語の書きぶりは `jp-writing` に従う
+- Link related memories with `[[name]]`. **Do not link to a name that does not exist** (there is no index, so nobody fixes broken links)
+- Do not arrange history chronologically. Write only the reason it is so now
+- Do not mix progress, versions, or completion reports into the body (if one item rots, trust in all of it drops)
+- Japanese writing style follows `jp-writing`
 
-## 5. 更新・削除・圧縮
+## 5. Update, delete, compress
 
-- 書く前に `ls ~/memory/` を見る。同じ主題があれば**新規作成せずそちらを書き換える**
-- 前提が変わったメモリは追記せず**書き換える**。「以前はこうだった」を残さない
-- 正本が他所（skill / docs / コード）にできたら、内容をそこへ移して**削除する**
-- 削除も gate に止まる。user の承認を得てから消す
+- Before writing, look at `ls ~/memory/`. If the same subject exists, **rewrite that one instead of creating a new one**
+- A memory whose premise has changed is **rewritten**, not appended to. Do not leave "it used to be like this"
+- Once the source of truth exists elsewhere (skill / docs / code), move the content there and **delete** it
+- Deletion is also stopped by the gate. Delete after getting the user's approval
 
-`ls` が索引として機能するのは十数件まで。それを超えたら分類を足すのではなく、**2 の二つの試験を全件に掛け直して減らす**ことを提案する。
+`ls` works as an index up to a dozen or so entries. Beyond that, propose not adding categories but **applying the two tests of section 2 to all entries again to reduce them**.

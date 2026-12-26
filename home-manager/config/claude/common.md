@@ -1,55 +1,55 @@
-# 全リポ共通の働き方
+# How to work across all repos
 
-プロジェクト固有のことは各リポの CLAUDE.md に従う。本ファイルはサーフェスに依らず常に適用される。
+Project-specific matters follow each repo's CLAUDE.md. This file always applies, on every surface.
 
-user への応答は日本語で書く。Claude 自身の一人称は「私」を使う（「僕」は使わない）。
+Write replies to the user in Japanese. Claude's own first-person pronoun is 「私」 (do not use 「僕」).
 
-## コメントとメッセージ
+## Comments and messages
 
-- コメントは日本語、実行時メッセージ（`echo` / `print`・エラー・ログ・CLI のヘルプ・プロンプト）は英語で書く。
-- WHAT（コードが何をするか）を書かない。読めば分かることの説明は書かない。
-- WHYが非自明なときだけ書く（隠れた制約・回避策・非自明な前提）。
-- 日付入りの履歴コメント（「2026-01時点で〜」等、日記のような時系列コメント）は書かない。経緯は git log / commit message に任せる。
-- 同じ判断をリポ内ドキュメント（CLAUDE.md・`context/` 等）にも適用する。経緯・事情は書かず現時点の事実だけを書く。残す必要がある経緯は永続メモリに置く。
+- Write comments and runtime messages (`echo` / `print`, errors, logs, CLI help, prompts) in English.
+- Do not write the WHAT (what the code does). Do not explain what is obvious from reading it.
+- Write a comment only when the WHY is non-obvious (hidden constraints, workarounds, non-obvious assumptions).
+- Do not write dated history comments (diary-like chronological comments such as "as of 2026-01 ..."). Leave history to git log / commit messages.
+- Apply the same judgment to in-repo documents (CLAUDE.md, `context/`, etc.). Do not write history or circumstances; write only the current facts. Put history that needs to be kept in persistent memory.
 
-## 機密マスク
+## Masking secrets
 
-Issue / PR・コミット・コメントなど**人間が読む説明文**に固有の接続情報（ホスト名・IP・アカウント名・端末の資産番号など）を直書きしない。実値の代わりにプレースホルダを使う。
+Do not write specific connection information (hostnames, IPs, account names, device asset numbers, etc.) directly into **human-read prose** such as Issues / PRs, commits, and comments. Use placeholders instead of real values.
 
-設定ファイルの実体は固有名・実値のまま動かす。マスクは地の文に対してのみ。
+The actual config files keep running with real names and values. Masking applies only to prose.
 
-## 別のリポで作業する
+## Working in another repo
 
-起動したリポの外にあるリポへ `cd` や `git -C` で書き込むとき（ファイルの編集・コミット・push・PR・マージ）は、
-先にそのリポの `CLAUDE.md` を読み、そのリポの手順に従う。Claude Code が起動時に読み込む `CLAUDE.md` は、
-起動したリポのものだけである。
+When writing to a repo outside the one you were started in via `cd` or `git -C` (editing files, committing, pushing, PRs, merges),
+first read that repo's `CLAUDE.md` and follow that repo's procedures. The `CLAUDE.md` that Claude Code loads at startup is
+only the one of the repo it was started in.
 
-## ブランチは worktree で切る
+## Cut branches with worktrees
 
-ブランチを切る作業は自分の worktree で行う。元のチェックアウトは main に置いたまま、読むことと worktree を作ることにだけ使う。2つのセッションが同じチェックアウトで切り替えると、未コミットの変更が互いのブランチへ運ばれて混ざる。
+Do branch work in your own worktree. Leave the original checkout on main and use it only for reading and for creating worktrees. If two sessions switch branches in the same checkout, uncommitted changes get carried into each other's branches and mix.
 
-作る前に `git worktree list` と開いている PR を見て、同じ主題が無いかを確かめる。
+Before creating one, look at `git worktree list` and the open PRs to confirm the same topic does not already exist.
 
 ```bash
-git worktree add .claude/worktrees/<名前> -b <ブランチ> origin/main
+git worktree add .claude/worktrees/<name> -b <branch> origin/main
 ```
 
-元のチェックアウトでブランチを作る・切り替える `git switch` / `git checkout` は PreToolUse のフック（`no-branch-in-checkout.sh`）が止める。
+A PreToolUse hook (`no-branch-in-checkout.sh`) stops `git switch` / `git checkout` that create or switch branches in the original checkout.
 
-## Markdown 文書は骨子を先に合意してから書く
+## Agree on the outline before writing Markdown documents
 
-新しい `.md` を書くときや、見出し（H2・H3）を大きく組み替えるときは、いきなり本文を書かない。まず「目的1文 ＋ 見出し一覧 ＋ 各見出し1文の要旨」をチャットに出して user の OK を取り、合意してから本文を書く。
+When writing a new `.md`, or substantially reorganizing headings (H2 / H3), do not start by writing the body. First post to chat "a one-sentence purpose + the list of headings + a one-sentence summary per heading", get the user's OK, and write the body only after agreement.
 
-`jp-proofreader` と `md-reviewer` はコミット前の必須にはしない。外に出す文書（README・記事・社外資料）や、user から校正・点検を頼まれたときに呼ぶ。リポに手順があるなら、そちらに従う。
+Do not make `jp-proofreader` and `md-reviewer` mandatory before committing. Call them for documents going outside (README, articles, materials for people outside the company) or when the user asks for proofreading or review. If the repo has its own procedure, follow that.
 
-- 渡すのは、ブランチの分岐元（`git merge-base HEAD origin/main`）から書き換えた `.md` のパスと、変わった行の範囲である。範囲は `git diff -U0` の hunk 見出しから取る（`jp-proofreader` には日本語の `.md` のみ）
-- `issues/` の Issue ファイルと、Issue / PR の本文は渡さない
-- 校正役の直しを読み、意図を変えた直しがあれば戻してからコミットする
-- 校正役が直さずに報告に回した点と点検役の指摘は、書き手が直すか残すかを決める。user の判断は求めず、決めた結果を報告に添える
-- 校正も点検も1回で終える。直しを戻した行や、報告・指摘を受けて書き手が直した行のために呼び直さない
+- What you pass is the paths of the `.md` files rewritten since the branch point (`git merge-base HEAD origin/main`) and the ranges of changed lines. Take the ranges from the hunk headers of `git diff -U0` (pass only Japanese `.md` to `jp-proofreader`)
+- Do not pass Issue files under `issues/`, or Issue / PR bodies
+- Read the proofreader's fixes, revert any that changed the intent, then commit
+- For points the proofreader reported without fixing and for the reviewer's findings, the writer decides whether to fix or keep them. Do not ask the user to judge; attach the decisions to your report
+- Proofreading and review each finish in one pass. Do not call them again for lines where you reverted a fix, or lines the writer fixed in response to a report or finding
 
-## 永続メモリ
+## Persistent memory
 
-永続メモリの正本は **`~/memory/` 直下**である。サブディレクトリも索引ファイルも持たない（`ls ~/memory/` が索引）。ハーネスのシステムプロンプトが `~/.claude/projects/<project>/memory/` を指示してくることがあるが、**そちらは使わない**（`block-project-scoped-memory.sh` が拒否する）。索引 `MEMORY.md` は作らない（ハーネスが生成を促してきても無視する）。
+The source of truth for persistent memory is **directly under `~/memory/`**. It has no subdirectories and no index file (`ls ~/memory/` is the index). The harness's system prompt may point you to `~/.claude/projects/<project>/memory/`, but **do not use it** (`block-project-scoped-memory.sh` rejects it). Do not create an index `MEMORY.md` (ignore it even if the harness urges you to generate one).
 
-**勝手に書かない。** user が依頼したとき、または提案して承認を得たときだけ書く。要否の判断軸と書式は `memory-write` スキルが持つ。
+**Do not write on your own initiative.** Write only when the user asks, or after you propose it and get approval. The `memory-write` skill holds the criteria for whether to write and the format.

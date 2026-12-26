@@ -1,57 +1,57 @@
 ---
 name: nix-tool-install
-description: 新しい CLI ツール・パッケージをインストールしたくなったときの手順。brew install / npm -g / pip install --user 等を打つ前に必ず使用する。全デバイスが Nix 管理（nix-darwin / NixOS + home-manager）であり、Nix 外のパッケージマネージャでのインストールは禁止。
+description: Procedure for when you want to install a new CLI tool or package (「ツールを入れたい」). Always use before typing brew install / npm -g / pip install --user and the like. All devices are Nix-managed (nix-darwin / NixOS + home-manager), and installing with package managers outside Nix is prohibited.
 disable-model-invocation: true
 ---
 
 # nix-tool-install
 
-フリートの全デバイスは Nix 管理下にある。ツールの導入は必ず Nix 経由で行い、**Homebrew・npm -g・pip install --user・cargo install 等でシステムにインストールしない**（`nix search` の前に brew へ手を伸ばすのが典型的な誤り）。
+All devices in the fleet are under Nix management. Always introduce tools via Nix, and **do not install into the system with Homebrew, npm -g, pip install --user, cargo install, etc.** (reaching for brew before `nix search` is the typical mistake).
 
-この禁止は `.claude/hooks/block-non-nix-install.sh` が PreToolUse で機械的に遮断しており、拒否メッセージから本スキルへ誘導される。
+This prohibition is mechanically blocked by `.claude/hooks/block-non-nix-install.sh` at PreToolUse, and the rejection message leads to this skill.
 
-## 手順
+## Procedure
 
-### 1. 用途の寿命を判断する
+### 1. Judge the lifetime of the use
 
-| 用途 | 導入先 |
+| Use | Install destination |
 |---|---|
-| 今この場で1回きり（以後使う見込みなし） | `nix run nixpkgs#<pkg> -- <args>` または `nix shell nixpkgs#<pkg>`（設定変更なし） |
-| **繰り返し使う開発ツール（既定はこれ）** | `devices/<device>/home.nix` の `home.packages` |
-| GUI 全デバイスで常用 | `devices/common/home.nix` の `home.packages` |
-| リポ固有のランタイム依存（clone した他人にも必要なもの） | そのリポの `shell.nix`（または flake devShell） |
+| Just once, right now (no prospect of further use) | `nix run nixpkgs#<pkg> -- <args>` or `nix shell nixpkgs#<pkg>` (no config change) |
+| **Development tool used repeatedly (this is the default)** | `home.packages` in `devices/<device>/home.nix` |
+| Routinely used on all GUI devices | `home.packages` in `devices/common/home.nix` |
+| Repo-specific runtime dependency (also needed by others who clone it) | That repo's `shell.nix` (or a flake devShell) |
 
-対象デバイスは `hostname -s` で確認する。
+Check the target device with `hostname -s`.
 
-迷ったら home.nix。`nix run` / `nix shell` は使い捨てであり、同じツールを何度も一時起動するのは非効率（毎回 eval が走る）。shell.nix は「自分の道具置き場」ではなく、リポの再現性（他人が clone して動かすのに必要なもの）のためだけに使う。
+If unsure, home.nix. `nix run` / `nix shell` are disposable, and temporarily launching the same tool again and again is inefficient (eval runs every time). shell.nix is not "a place for your own tools"; use it only for the repo's reproducibility (what others need to clone and run it).
 
-### 2. パッケージ名を確認する
+### 2. Confirm the package name
 
 ```bash
 nix search nixpkgs <tool> 2>/dev/null | head
 ```
 
-nixpkgs に無い場合はその旨を user に報告して指示を仰ぐ（flake input 追加・overlay はここで勝手にやらない）。
-derivation を書いて載せると決まったら、言語別の書き方と配線は [reference/nix-packaging.md](reference/nix-packaging.md) を使う。
+If it is not in nixpkgs, report that to the user and ask for instructions (do not add flake inputs or overlays on your own here).
+Once it is decided to write a derivation and add it, use [reference/nix-packaging.md](reference/nix-packaging.md) for how to write it per language and how to wire it.
 
-### 3. 反映する
+### 3. Apply
 
-- **一時利用**: `nix run` / `nix shell` はそのまま使える。反映作業なし
-- **shell.nix**: 編集後、`nix-shell` に入り直せば反映される
-- **home.nix**: 編集まで行い、rebuild は user に依頼する
+- **Temporary use**: `nix run` / `nix shell` can be used as is. No apply work
+- **shell.nix**: after editing, re-entering `nix-shell` applies it
+- **home.nix**: go as far as editing, and ask the user to rebuild
   - macOS: `sudo darwin-rebuild switch --flake ~/dotfiles#<host>`
   - NixOS: `sudo nixos-rebuild switch --flake ~/dotfiles#<host>`
-  - rebuild は sudo を要するため Agent は実行しない。編集内容と上記コマンドを提示して終わる
+  - rebuild requires sudo, so the Agent does not run it. Present what was edited and the command above, and stop
 
-## 一時的な依存が要るとき
+## When a temporary dependency is needed
 
-検証のためだけに Python パッケージ等が要る場合は、使い捨て環境で取り込む。
+When a Python package or the like is needed only for verification, bring it in with a disposable environment.
 
 ```bash
 nix-shell -p "python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])" --run '...'
 ```
 
-## 注意
+## Cautions
 
-- dotfiles の変更はコミット対象。編集したら user に rebuild 依頼と合わせて伝える
-- `~/.claude/` 配下（settings.json / CLAUDE.md / skills / hooks）も `home-manager/modules/claude.nix` が本リポの `.claude/` からコピーしている。この領域の恒久変更は本リポ側を編集する（`.claude/hooks/block-live-claude-config-edit.sh` が直接編集を遮断する）
+- dotfiles changes are to be committed. After editing, tell the user along with the rebuild request
+- What is under `~/.claude/` (settings.json / CLAUDE.md / skills / hooks) is also copied by `home-manager/modules/claude.nix` from this repo's `.claude/`. Make permanent changes in this area on the repo side (`.claude/hooks/block-live-claude-config-edit.sh` blocks direct edits)

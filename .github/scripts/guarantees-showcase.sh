@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# yktsnet の public リポから保証台帳を集め、一覧の Markdown を書き出す。
-# 出力に日時を入れない: 台帳が変わらない週に差分を出さないため。
+# Collect the guarantee ledgers from yktsnet's public repos and write out a Markdown index.
+# Put no timestamp in the output, so weeks with unchanged ledgers produce no diff.
 set -euo pipefail
 
 owner=yktsnet
@@ -8,7 +8,7 @@ out=${1:-${SHOWCASE_OUT:-docs/guarantees-showcase.md}}
 
 fetch() { gh api -H 'Accept: application/vnd.github.raw' "repos/$owner/$1/contents/$2"; }
 
-# 表のデータ行: `|` で始まる行から、表ごとの見出し行と区切り行を除く
+# Table data rows: lines starting with `|`, excluding each table's header row and separator row
 count_rows() {
   awk '/^[[:space:]]*\|/ { rows++; if ($0 ~ /^[[:space:]]*\|[[:space:]:|-]+\|[[:space:]]*$/ && $0 ~ /-/) seps++ }
        END { print rows - 2 * seps }'
@@ -25,7 +25,7 @@ rows=""
 t_repos=0 t_guar=0 t_files=0 latest=
 while read -r repo branch; do
   [[ -n "$repo" ]] || continue
-  # 404 だけを「台帳なし」とみなす。ほかの失敗で飛ばすと、行の欠けた一覧がコミットされる
+  # Treat only 404 as "no ledger". Skipping other failures would commit an index with missing rows
   if ! files=$(gh api "repos/$owner/$repo/contents/docs/guarantees?ref=$branch" --jq '.[] | select(.type == "file") | .name' 2>"$err"); then
     grep -q 'HTTP 404' "$err" && continue
     echo "Failed to list docs/guarantees in $repo:" >&2
@@ -51,7 +51,7 @@ while read -r repo branch; do
   t_repos=$((t_repos + 1)) t_guar=$((t_guar + guar)) t_files=$((t_files + nfiles))
 done <<<"$repos"
 
-# 保証の多い順。同数はリポ名の順
+# Most guarantees first. Ties are in repo name order
 rows=$(printf '%s' "$rows" | sort -t'|' -k3,3nr -k2,2)$'\n'
 
 mkdir -p "$(dirname "$out")"

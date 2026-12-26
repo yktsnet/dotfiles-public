@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Opus系モデルでだけ、簡潔さとスコープ厳守を追加指示する。
-# 参照: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+# Add instructions for concision and strict scope, for Opus models only.
+# Reference: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
 set -euo pipefail
 
 input="$(cat)"

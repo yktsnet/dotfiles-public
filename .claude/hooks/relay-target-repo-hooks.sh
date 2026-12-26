@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): 起動したリポとは別のリポを指すコマンドに、そのリポの PreToolUse フックと deny を当てる。
+# PreToolUse hook (Bash): apply the target repo's PreToolUse hooks and deny rules to commands aimed at a repo other than the one launched.
 #
-# Claude Code が読むのは起動したリポの .claude/settings.json だけで、cd や git -C で別のリポへ書き込むと、
-# そのリポのフック（push・マージ・秘密情報の見張りなど）も deny も走らない。リポ横断の作業は普通に起きるので、
-# 宛先のリポが持つ仕組みをここから呼ぶ。ルールを1本ずつグローバルへ写すと、リポが足したルールが横断では効かない。
+# Claude Code reads only the .claude/settings.json of the launched repo, so writing to another repo
+# via cd or git -C runs neither that repo's hooks (guards on push, merge, secrets etc.) nor its deny.
+# Cross-repo work happens routinely, so call the target repo's own mechanisms from here. Copying rules one by one into the global config would not cover rules a repo adds.
 #
-# 宛先の割り出し: `cd <dir>` / `git -C <dir>` / `-R|--repo <owner>/<repo>` / `repos/<owner>/<repo>` /
-# `github.com/<owner>/<repo>`。owner/repo は、~/github-*/<repo> のうち origin がその owner/repo を指す clone に寄せる。
-# 宛先が起動したリポと同じ（worktree を含む）か、.claude/settings.json を持たなければ何もしない。
-# 割り出せないコマンド（変数で組んだパスなど）は素通りする。網羅ではなく、横断でふだん打つ形を拾う層である。
+# Finding the target: `cd <dir>` / `git -C <dir>` / `-R|--repo <owner>/<repo>` / `repos/<owner>/<repo>` /
+# `github.com/<owner>/<repo>`. owner/repo resolves to the clone among ~/github-*/<repo> whose origin points at it.
+# Does nothing if the target is the launched repo (worktrees included) or has no .claude/settings.json.
+# Commands whose target cannot be determined (paths built from variables etc.) pass. This is not exhaustive; it picks up the forms usually typed across repos.
 set -u
 
 input=$(cat)
@@ -23,7 +23,7 @@ cmd = d.get("tool_input", {}).get("command", "")
 cwd = d.get("cwd") or os.getcwd()
 home = os.path.expanduser("~")
 
-# heredoc の本文はデータなので外す（PR 本文に git push と書いただけで当てない）
+# Heredoc bodies are data, so remove them (merely writing git push in a PR body does not match)
 lines, delim, strip = [], None, False
 for line in cmd.split("\n"):
     if delim is not None:
@@ -71,7 +71,7 @@ here = repo_of(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
 here_common = here[1] if here else None
 
 def segments(s):
-    # 引用符の外の区切りで割り、deny の前方一致を区切りごとに当てる
+    # Split on separators outside quotes and apply the deny prefix match to each segment
     out, buf, q = [], [], None
     for c in s:
         if q:
@@ -107,7 +107,7 @@ for top, common, path in targets:
         pat = m.group(1)
         for seg in segments(text):
             if fnmatch.fnmatchcase(seg, pat) or (pat.endswith(":*") and seg.startswith(pat[:-2])):
-                print(f"D\t[{name}] このリポの settings.json が deny している（{rule}）。")
+                print(f"D\t[{name}] denied by the settings.json of this repo ({rule}).")
                 sys.exit(0)
 
     payload = dict(d, cwd=path)
@@ -127,25 +127,25 @@ for top, common, path in targets:
                 continue
             reason = None
             if r.returncode == 2:
-                reason = r.stderr.strip() or "（理由なし）"
+                reason = r.stderr.strip() or "(no reason given)"
             elif r.returncode == 0 and r.stdout.strip().startswith("{"):
                 try:
                     o = json.loads(r.stdout).get("hookSpecificOutput", {})
                 except ValueError:
                     o = {}
                 if o.get("permissionDecision") == "deny":
-                    reason = o.get("permissionDecisionReason", "（理由なし）")
+                    reason = o.get("permissionDecisionReason", "(no reason given)")
             if reason:
                 hook = os.path.basename(h["command"].split()[0])
                 reason = " ".join(reason.split())
-                print(f"D\t[{name}] このリポのフック {hook} が止めた: {reason}")
+                print(f"D\t[{name}] blocked by {hook}, a hook of this repo: {reason}")
                 sys.exit(0)
 ' | {
   IFS= read -r verdict || exit 0
   case "$verdict" in
     D*)
       reason="${verdict#*$'\t'}"
-      python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":sys.argv[1]+" 宛先のリポのルールは、起動したリポのセッションからも同じに当たる。そのリポの CLAUDE.md を読んで手順を確かめ、必要ならそのリポでセッションを開く。"}}, ensure_ascii=False))' "$reason"
+      python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":sys.argv[1]+" The rules of the target repo also apply to sessions started in another repo. Read the CLAUDE.md of that repo for its procedure, and open a session there if needed."}}, ensure_ascii=False))' "$reason"
       ;;
   esac
 }

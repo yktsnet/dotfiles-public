@@ -1,60 +1,60 @@
-# SOPS・秘密情報・デバイス追加 運用マニュアル（macbook / macOS版）
+# SOPS, secrets, and device addition operations manual (macbook / macOS)
 
-> **ビルドマシン: macbook（Apple Silicon, nix-darwin）**
+> **Build machine: macbook (Apple Silicon, nix-darwin)**
 
-## 設計の前提
+## Design premises
 
-- `secrets/` 配下のファイルはすべて `sops` で暗号化してからコミットする
-- `inject` コマンドで暗号化・配置を一括処理する
-- `devices/secrets.nix` がディレクトリを自動スキャンして全secretを登録する
-- format はカテゴリ単位で決まる（新カテゴリは拡張子で自動判定）
+- Every file under `secrets/` is encrypted with `sops` before being committed
+- The `inject` command handles encryption and placement in one go
+- `devices/secrets.nix` scans the directory automatically and registers all secrets
+- format is decided per category (new categories are judged automatically by extension)
 
 ---
 
-## 1. secretを追加する（通常運用）
+## 1. Adding a secret (normal operation)
 
-### 手順
+### Steps
 ```bash
-# 1. 生ファイルを一時領域で作成・編集
-# macOSには /dev/shm がないため tmpfs RAMディスクを作成する
+# 1. create and edit the raw file in a temporary area
+# macOS has no /dev/shm, so create a tmpfs RAM disk
 RAMDISK=$(hdiutil attach -nomount ram://65536 | tr -d ' ')
 newfs_hfs -v ramdisk "$RAMDISK" && mkdir -p /Volumes/ramdisk
 mount -t hfs "$RAMDISK" /Volumes/ramdisk
 hx /Volumes/ramdisk/filename.env
 
-# 2. 暗号化してdotfilesに配置
-python3 ~/.claude/skills/sops-secrets/scripts/inject.py /Volumes/ramdisk/filename.env <カテゴリ名>
-# → secrets/<カテゴリ名>/filename.env.age が生成される
+# 2. encrypt and place in dotfiles
+python3 ~/.claude/skills/sops-secrets/scripts/inject.py /Volumes/ramdisk/filename.env <category-name>
+# → secrets/<category-name>/filename.env.age is generated
 
-# 3. RAMディスク解放
+# 3. release the RAM disk
 umount /Volumes/ramdisk && hdiutil detach "$RAMDISK"
 
-# 4. 生成確認
-ls ~/dotfiles/secrets/<カテゴリ名>/
+# 4. confirm generation
+ls ~/dotfiles/secrets/<category-name>/
 
-# 5. dotfilesにコミット
+# 5. commit to dotfiles
 cd ~/dotfiles && git add -A && git commit -m "..."
 ```
 
-> **簡易代替**: 作業が短時間で完了するなら `mktemp -d` の一時ディレクトリでも可。
-> ただし macOS のデフォルト `/tmp` はディスクバック済みなので厳密には非RAMディスク。
+> **Simple alternative**: if the work finishes quickly, a temporary directory from `mktemp -d` is also acceptable.
+> Note that the macOS default `/tmp` is disk-backed, so strictly it is not a RAM disk.
 
-### カテゴリとformat対応
+### Category and format mapping
 
-| カテゴリ | format | 備考 |
+| Category | format | Notes |
 |---|---|---|
-| `legacyBinaryCategories`（`devices/secrets.nix`）所属 | binary | 拡張子によらず binary 固定 |
-| それ以外の全カテゴリ | 拡張子で自動判定 | `.env`→dotenv, `.json`→json, その他→binary |
+| In `legacyBinaryCategories` (`devices/secrets.nix`) | binary | Fixed binary regardless of extension |
+| All other categories | Auto by extension | `.env`→dotenv, `.json`→json, others→binary |
 
-> **注意（JSON/YAMLファイル全体を配置したい場合）:**
-> credentials.json のように、JSONやYAMLの特定キーではなく「ファイル全体」を丸ごと復号して配置したい場合は、自動判定で `json`（キー抽出）として解釈されないようにする必要があります。
-> この場合は、カテゴリを `devices/secrets.nix` の `legacyBinaryCategories` に追加した上で、明示的にバイナリ形式（`sops -e --input-type binary --output-type binary -i <ファイル>`）で暗号化して配置してください。
+> **Note (when placing a whole JSON/YAML file):**
+> When you want to decrypt and place "the whole file" rather than a specific key of JSON or YAML, as with credentials.json, you need to keep it from being interpreted as `json` (key extraction) by auto-judgment.
+> In that case, add the category to `legacyBinaryCategories` in `devices/secrets.nix`, then encrypt explicitly in binary format (`sops -e --input-type binary --output-type binary -i <file>`) and place it.
 
-### 新カテゴリを追加するとき
+### When adding a new category
 
-`devices/secrets.nix` の変更は不要。`inject` で新カテゴリに入れるだけで自動登録される。
+No change to `devices/secrets.nix` is needed. Just putting it into the new category with `inject` registers it automatically.
 
-ただし新カテゴリが `legacyBinaryCategories` に含まれていないことを確認する：
+However, confirm that the new category is not included in `legacyBinaryCategories`:
 
 ```bash
 grep "legacyBinaryCategories" ~/dotfiles/devices/secrets.nix
@@ -62,44 +62,44 @@ grep "legacyBinaryCategories" ~/dotfiles/devices/secrets.nix
 
 ---
 
-## 2. 復号確認
+## 2. Decryption check
 ```bash
-# dotenv形式
-sops --decrypt --input-type dotenv --output-type dotenv secrets/<カテゴリ>/<ファイル名>.env.age
+# dotenv format
+sops --decrypt --input-type dotenv --output-type dotenv secrets/<category>/<file-name>.env.age
 
-# binary形式（legacyBinaryCategories 所属カテゴリ）
-sops --decrypt --output-type binary secrets/<カテゴリ>/<ファイル名>.age
+# binary format (categories in legacyBinaryCategories)
+sops --decrypt --output-type binary secrets/<category>/<file-name>.age
 ```
 
 ---
 
-## 3. 新デバイスを追加する
+## 3. Adding a new device
 
-### 前提：失敗パターンを知る
+### Premise: know the failure pattern
 
-新デバイス追加時にビルドは通るが起動後にユーザ環境の初期化が壊れる原因は**SOPSのデッドロック**。
+When adding a new device, the cause of the build passing but user environment initialization breaking after boot is a **SOPS deadlock**.
 
 ```
-新デバイスの公開鍵 → .sops.yaml未登録
-→ secretが復号できない
-→ Home Managerのsecret参照モジュールが失敗
-→ GUI/シェル設定が壊れてTTY送り
+New device's public key → not registered in .sops.yaml
+→ secrets cannot be decrypted
+→ Home Manager modules referencing secrets fail
+→ GUI/shell settings break and you are dumped to TTY
 ```
 
-**鍵登録 → 既存secret再暗号化 → ビルド**の順を守る。
+Keep the order **key registration → re-encryption of existing secrets → build**.
 
-### 手順
+### Steps
 
-#### A. ディスクの初期化
+#### A. Initialize the disk
 
 ```bash
 sudo wipefs -af /dev/nvme0n1
 sudo partprobe /dev/nvme0n1
 ```
 
-#### B. 手動パーティション構築（TRIM回避）
+#### B. Build partitions manually (avoid TRIM)
 
-特定SSDはTRIM要求でハングすることがあるため `--nodiscard` を使う。
+Some SSDs can hang on TRIM requests, so use `--nodiscard`.
 
 ```bash
 sudo mkfs.btrfs -f --nodiscard /dev/disk/by-partlabel/disk-main-root
@@ -117,9 +117,9 @@ sudo mount -t btrfs -o subvol=/nix,compress=zstd,noatime /dev/disk/by-partlabel/
 sudo mount /dev/disk/by-partlabel/disk-main-ESP /mnt/boot
 ```
 
-#### C. SOPSの鍵を先に焼き付ける（重要）
+#### C. Burn in the SOPS key first (important)
 
-OSインストール前にこれをやらないとユーザ環境が壊れる。
+If this is not done before installing the OS, the user environment breaks.
 
 ```bash
 sudo mkdir -p /mnt/var/lib/sops-nix
@@ -129,27 +129,27 @@ nix-shell -p ssh-to-age --run \
 sudo chmod 600 /mnt/var/lib/sops-nix/key.txt
 ```
 
-#### D. macbookからリモートビルドでインストール
+#### D. Install by remote build from macbook
 
 ```bash
-# macbookから実行
+# run from macbook
 nix run github:nix-community/nixos-anywhere -- \
   --flake ".#<hostname>" \
   --phases install \
   root@<target_ip>
 ```
 
-#### E. 新デバイスの公開鍵を信頼の輪に追加
+#### E. Add the new device's public key to the circle of trust
 
-新デバイス起動後、SSHホスト鍵からage公開鍵を取得：
+After the new device boots, get the age public key from the SSH host key:
 
 ```bash
-# 新デバイス上で
+# on the new device
 nix-shell -p ssh-to-age --run \
   "cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age"
 ```
 
-取得した公開鍵を `.sops.yaml` に追加：
+Add the obtained public key to `.sops.yaml`:
 
 ```yaml
 keys:
@@ -159,76 +159,76 @@ creation_rules:
     key_groups:
       - age:
           - *newdevice
-          # 既存キーも全部残す
+          # keep all existing keys too
 ```
 
-#### F. 既存secretを全て再暗号化（重要）
+#### F. Re-encrypt all existing secrets (important)
 
-`.sops.yaml` を更新しただけでは既存ファイルに新デバイスの鍵が含まれない。
+Updating `.sops.yaml` alone does not include the new device's key in existing files.
 
 ```bash
 cd ~/dotfiles
-# binary 形式（拡張子から format を推定できるもの）
+# binary format (those whose format can be inferred from the extension)
 find secrets -name "*.age" ! -name "*.env.age" -exec sops updatekeys --yes {} \;
-# dotenv 形式。`.age` 拡張子だと sops が JSON と誤判定して
-# `Could not unmarshal input data` で失敗するため input-type を明示する
+# dotenv format. With the `.age` extension sops misjudges it as JSON and fails with
+# `Could not unmarshal input data`, so state input-type explicitly
 find secrets -name "*.env.age" -exec sops updatekeys --yes --input-type dotenv {} \;
 ```
 
-#### G. dotfilesをコミットして新デバイスに反映
+#### G. Commit dotfiles and apply to the new device
 
 ```bash
 git add -A && git commit -m "add <hostname> to sops"
 ```
 
-新デバイスは `git pull` した上でビルドすれば secret を復号できる（ビルド自体は user が実施）。
+The new device can decrypt the secrets after `git pull` and a build (the user runs the build itself).
 
 ---
 
-## 4. トラブルシューティング
+## 4. Troubleshooting
 
-### secretが `/run/secrets/` に出ない
+### Secret does not appear in `/run/secrets/`
 
 ```bash
-# manifestに登録されているか確認
+# check that it is registered in the manifest
 sudo cat $(sudo cat /run/current-system/activate | grep manifest | grep -o '/nix/store/[^ ]*') \
-  | python3 -m json.tool | grep -A6 "問題のカテゴリ"
+  | python3 -m json.tool | grep -A6 "problem-category"
 
-# formatが正しいか確認
+# check that format is correct
 grep "legacyBinaryCategories\|detectFormat" ~/dotfiles/devices/secrets.nix
 ```
 
-### `cannot parse dotenv` エラー
+### `cannot parse dotenv` error
 
-原因: binary形式で暗号化されたファイルをdotenvとして読もうとしている。
+Cause: trying to read a file encrypted in binary format as dotenv.
 
-対処: そのカテゴリを `legacyBinaryCategories` に追加するか、ファイルをdotenv形式で再暗号化する。
+Fix: add the category to `legacyBinaryCategories`, or re-encrypt the file in dotenv format.
 
-### `the key '<category>' cannot be found` エラー
+### `the key '<category>' cannot be found` error
 
-原因:
-JSONファイル全体を丸ごと復号する目的で、`secrets/<カテゴリ>/filename.json.age` のように自動スキャンで登録された場合に発生します。
-`sops-nix` は `format = "json"` のシークレット名にスラッシュ（`/`）が含まれていると、それをJSONのキーパスと自動解釈して部分抽出を試みてしまい、該当するキーが見つからずにエラーになります。
+Cause:
+Occurs when, with the aim of decrypting a whole JSON file, it was registered by the automatic scan as in `secrets/<category>/filename.json.age`.
+When a `format = "json"` secret name contains a slash (`/`), `sops-nix` automatically interprets it as a JSON key path and tries partial extraction, and errors because the key is not found.
 
-対処:
-対象のカテゴリを `devices/secrets.nix` の `legacyBinaryCategories` に追加し、ファイル全体がバイナリ（`format = "binary"`）として自動判定・復号されるようにします。
-また、暗号化の際も `sops -e --input-type binary --output-type binary -i <ファイル名>` で明示的にバイナリ形式で暗号化してください。
+Fix:
+Add the category to `legacyBinaryCategories` in `devices/secrets.nix` so that the whole file is auto-judged and decrypted as binary (`format = "binary"`).
+Also, when encrypting, encrypt explicitly in binary format with `sops -e --input-type binary --output-type binary -i <file-name>`.
 
 ### `unexpected end of JSON input`
 
-原因: 暗号化ファイルが0バイト。
+Cause: the encrypted file is 0 bytes.
 
-対処: `inject` を再実行して上書きする。
+Fix: rerun `inject` to overwrite.
 
 ### `access to absolute path '/run' is forbidden`
 
-原因: Pure evaluation中に絶対パスを参照した。
+Cause: an absolute path was referenced during pure evaluation.
 
-対処: `config.lib.file.mkOutOfStoreSymlink` を使って遅延評価させる。
+Fix: use `config.lib.file.mkOutOfStoreSymlink` to defer evaluation.
 
 ---
 
-## 5. Home ManagerでのSecret参照
+## 5. Referencing secrets in Home Manager
 
 ```nix
 home.file.".ssh/id_ed25519".source =
@@ -236,4 +236,4 @@ home.file.".ssh/id_ed25519".source =
     osConfig.sops.secrets."common/id_ed25519.txt".path;
 ```
 
-`/run/secrets/...` を直接文字列で書いてはいけない。必ず `config.sops.secrets.KEY.path` を使う。
+Do not write `/run/secrets/...` directly as a string. Always use `config.sops.secrets.KEY.path`.

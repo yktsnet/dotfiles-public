@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# SessionStart hook: マージ済みの claude/* のブランチと worktree を消し、main を取り直す。
+# SessionStart hook: delete merged claude/* branches and worktrees, and update main.
 #
-# この後片付けは i() の _aiagent_reap が持つが、i() を開き直さないと走らず、マージ後に
-# ブランチ・worktree・main の遅れが残る。セッションを開くたびに同じ関数を呼んで拾う。
-# 判定を書き分けないよう、関数は aiagent.sh を source して使う。
+# i()'s _aiagent_reap does this cleanup, but it only runs when i() is reopened, so after a
+# merge the branch, worktree and stale main stay behind. Call the same function every time a
+# session opens. To keep a single definition of the logic, source aiagent.sh and use its function.
 #
-# 元のチェックアウトが main に居るときだけ動く（_aiagent_reap が main 以外では何もしない）。
-# 実行者の worktree で開いたセッションは、自分のブランチを消さない。
-# 対象は i() が横断するリポ（AIAGENT_REPO_ROOTS）だけで、ほかのリポには触らない。
+# Acts only while the original checkout is on main (_aiagent_reap does nothing otherwise).
+# A session opened in a Builder's worktree does not delete its own branch.
+# Covers only the repos i() spans (AIAGENT_REPO_ROOTS); other repos are not touched.
 set -u
 
 dir="${CLAUDE_PROJECT_DIR:-$PWD}"
@@ -16,7 +16,7 @@ funcs="${AIAGENT_FUNCS:-$HOME/dotfiles-public/home-manager/modules/zsh/functions
 command -v zsh >/dev/null 2>&1 || exit 0
 command -v gh >/dev/null 2>&1 || exit 0
 
-# ネットワークが無いときに gh・fetch で起動を待たせない
+# Do not let gh and fetch stall startup when there is no network
 perl -e 'alarm shift; exec @ARGV' 40 zsh -c '
   source "$1" || exit 0
   cd "$2" 2>/dev/null || exit 0

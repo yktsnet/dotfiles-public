@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Edit|Write|Bash): プロジェクトスコープの memory ディレクトリへの書き込みを拒否する。
+# PreToolUse hook (Edit|Write|Bash): deny writes to project-scoped memory directories.
 #
-# ハーネスのシステムプロンプトは永続メモリの置き場として
-# ~/.claude/projects/<project>/memory/ を指示してくるが、この環境の正本は ~/memory/ である。
-# 両者は互いを知らないため、放置するとプロジェクト側に劣化した重複メモリが溜まり、
-# 一覧に出ないまま永久に発見されない。
+# The harness system prompt points to ~/.claude/projects/<project>/memory/ as the place
+# for persistent memory, but in this environment the source of truth is ~/memory/.
+# Neither knows about the other, so left alone, degraded duplicate memories pile up on the
+# project side, never show up in the list, and are never found.
 #
-# シェル経由（cat > 等）だと Write を通らず素通りするため Bash も対象にする。
-# 判定の形は gate-memory-write.sh と揃えてある。
+# Writes through the shell (cat > etc.) bypass Write, so Bash is covered too.
+# The matching shape is kept in line with gate-memory-write.sh.
 payload=$(cat)
 home="${HOME}"
 tool_name=$(printf '%s' "$payload" | jq -r '.tool_name // ""')
@@ -17,7 +17,7 @@ deny() {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: ("~/.claude/projects/*/memory/ はこの環境では使わない。永続メモリの正本は ~/memory/ 直下で、サブディレクトリも索引ファイルも持たない。書く前に memory-write スキルを読み、user の承認と、skill / docs に書き場が無いことの確認を先に済ませること。書く場合の宛先は " + $dst + "。")
+      permissionDecisionReason: ("~/.claude/projects/*/memory/ is not used in this environment. The source of truth for persistent memory is directly under ~/memory/, with no subdirectories and no index file. Before writing, read the memory-write skill, and first get approval from the user and confirm that no skill / docs is a place for it. If you write it, the destination is " + $dst + ".")
     }
   }'
   exit 0
@@ -25,7 +25,7 @@ deny() {
 
 if [ "$tool_name" = Bash ]; then
   cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
-  # 読み取り（cat / grep / ls）は素通しし、書き込み側のみ捕捉する
+  # Let reads (cat / grep / ls) through and catch only the writing side
   printf '%s' "$cmd" \
     | grep -Eq '(>>?|tee|cp|mv|install|rm|sed -i|perl -pi)[^|&;]*/\.claude/projects/[^[:space:]]*/memory/' \
     || exit 0

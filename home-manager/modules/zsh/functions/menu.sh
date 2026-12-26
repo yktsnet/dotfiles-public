@@ -1,10 +1,10 @@
-# 選択 UI と y/N 確認の共通実装。
-# 各関数が fzf 呼び出しと read を個別に書くと、既定値（Enter だけ押したとき）や
-# Esc / Ctrl-C の扱いが関数ごとに割れる。破壊的な操作でどちらに転ぶか読めなくなるため1本に寄せる。
+# Common implementation of the selection UI and y/N confirmation.
+# If each function writes its own fzf call and read, the default (when only Enter is pressed) and the
+# handling of Esc / Ctrl-C diverge per function, and it becomes unclear which way a destructive operation goes. So unify them.
 
-# 使い方:
+# Usage:
 #   choice=$(_pick "prompt" "key1<TAB>label1" "key2<TAB>label2") || return 1
-# key と label はタブ区切り。選ばれた key だけが stdout に出る。
+# key and label are tab-separated. Only the chosen key goes to stdout.
 _pick() {
   emulate -L zsh
   local prompt="$1"
@@ -19,7 +19,7 @@ _pick() {
   printf '%s\n' "${sel%%$'\t'*}"
 }
 
-# _pick の複数選択版。Tab で印を付けた行の key を1行ずつ返す
+# Multi-select version of _pick. Returns the key of each row marked with Tab, one per line
 _pick_multi() {
   emulate -L zsh
   local prompt="$1"
@@ -34,9 +34,9 @@ _pick_multi() {
   printf '%s\n' "${sel[@]%%$'\t'*}"
 }
 
-# 使い方:
-#   _confirm "delete branch?" || return 0     # 既定 No
-#   _confirm "continue?" y || return 0        # 既定 Yes
+# Usage:
+#   _confirm "delete branch?" || return 0     # default No
+#   _confirm "continue?" y || return 0        # default Yes
 _confirm() {
   emulate -L zsh
   local msg="$1"
@@ -47,7 +47,7 @@ _confirm() {
 
   local ans
   print -n "${msg} ${hint}: "
-  # 読み取り自体が失敗する（Ctrl-D / 非対話）ときは既定値に倒す
+  # Fall back to the default when the read itself fails (Ctrl-D / non-interactive)
   read -r ans || ans=""
   [[ -z "$ans" ]] && ans="$default"
 

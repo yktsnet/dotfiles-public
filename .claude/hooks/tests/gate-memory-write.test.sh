@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-memory-write.sh の判定を確かめる。書き込みは ask、読み取りと無関係なパスは無出力。
+# Check gate-memory-write.sh: writes get ask; reads and unrelated paths get no output.
 set -u
 hook="$(cd "$(dirname "$0")/.." && pwd)/gate-memory-write.sh"
 home=/Users/u
@@ -15,13 +15,13 @@ check() { # want tool_name key value
   fi
 }
 
-# 承認を求める: Edit / Write（正本の綴りと実体の綴り）
+# Ask for approval: Edit / Write (the source-of-truth spelling and the real-directory spelling)
 check ask Write file_path "$home/memory/a.md"
 check ask Edit file_path "$home/memory/sub/a.md"
 check ask Write file_path "$home/dotfiles/memory/a.md"
 check ask Edit file_path "$home/dotfiles/memory/a.md"
 
-# 承認を求める: シェル経由の書き込み
+# Ask for approval: writes through the shell
 check ask Bash command 'echo x >> ~/memory/a.md'
 check ask Bash command 'echo x > $HOME/memory/a.md'
 check ask Bash command 'cat > /Users/u/memory/a.md <<EOF'
@@ -39,7 +39,7 @@ check ask Bash command 'cp a.md "$HOME/memory"'
 check ask Bash command 'install -m 644 a.md ~/memory/a.md'
 check ask Bash command 'perl -pi -e s/a/b/ ~/memory/a.md'
 
-# 通す: 読み取り、無関係なパス
+# Allow: reads and unrelated paths
 check silent Write file_path "$home/other/a.md"
 check silent Edit file_path "$home/dotfiles/home-manager/a.nix"
 check silent Write file_path "$home/memory-notes/a.md"

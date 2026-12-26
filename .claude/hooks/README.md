@@ -1,15 +1,15 @@
 # hooks
 
-`settings.json` の `deny` は文字列の前方一致しか見ない。`Bash(pip install *)` を置いても、`/tmp/venv/bin/pip install x` や `make setup && pip install x` は一致しない。**禁止したい対象が文字列ではなく行為であるとき**にフックで判定する。
+`deny` in `settings.json` only looks at string prefixes. Even with `Bash(pip install *)` in place, `/tmp/venv/bin/pip install x` or `make setup && pip install x` does not match. **When what you want to prohibit is an action rather than a string**, judge it with a hook.
 
-各フックが何を塞ぐかは、そのファイルの冒頭コメントが正本である。一覧表は持たない。登録（matcher とタイムアウト）は `../settings.json`。`home-manager/modules/claude.nix` が `~/.claude` へ配る。
+For what each hook blocks, the header comment of that file is the source of truth. There is no list table. Registration (matcher and timeout) is in `../settings.json`. `home-manager/modules/claude.nix` deploys them to `~/.claude`.
 
-## 書くときの型
+## Patterns for writing them
 
-**標準入力は `cat` で読む。** `input=$(</dev/stdin)` は Linux で stdin がソケットのとき `/dev/stdin` が開けず空で素通りする。`input=$(cat)` を使う。
+**Read stdin with `cat`.** With `input=$(</dev/stdin)`, on Linux `/dev/stdin` cannot be opened when stdin is a socket, so it passes through empty. Use `input=$(cat)`.
 
-**判定はコマンド位置で行う。** 引用符の中身を先に落とし（コミットメッセージに `pip install` と書いただけで発火させない）、照合を行頭か `;` `|` `&` `` ` `` `$(` の直後に限る。パス付き実行と `sudo` / `env` の前置も吸収する。`block-non-nix-install.sh` が実例。
+**Judge by command position.** Drop quoted contents first (so that merely writing `pip install` in a commit message does not fire), and restrict matching to the start of a line or right after `;` `|` `&` `` ` `` `$(`. Also absorb path-qualified execution and `sudo` / `env` prefixes. `block-non-nix-install.sh` is a working example.
 
-**拒否メッセージを分岐器として書く。** Agent は拒否されると別の手を試し、何を試すかは拒否文で決まる。`permissionDecisionReason` には理由と代替手順の両方を入れる。壁を立てるだけなら `deny` で足りる。フックの利得は、拒否と同時に正しい経路へ寄せられる点にある（`block-live-claude-config-edit.sh` は編集先を正本のパスへ書き換えて返す）。
+**Write the rejection message as a router.** When rejected, the Agent tries another way, and the rejection text decides what it tries. Put both the reason and the alternative procedure in `permissionDecisionReason`. If all you need is a wall, `deny` is enough. The advantage of a hook is that it can steer to the correct path at the moment of rejection (`block-live-claude-config-edit.sh` rewrites the edit target to the canonical path and returns it).
 
-回帰テストは `tests/` に置く。ペイロードを実際に流して、塞ぐべきものが通らず、読み取りを誤爆しないことを確かめる。
+Put regression tests in `tests/`. Actually feed payloads through, and confirm that what should be blocked does not get through and that reads are not falsely caught.

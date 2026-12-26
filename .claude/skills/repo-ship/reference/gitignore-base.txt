@@ -10,4 +10,4 @@ Thumbs.db
 # Claude Code
 .claude/settings.local.json
 
-<!-- FILL: stack-specific — スタック固有の除外行を追加する。例: node_modules/ / dist/ / *.db / __pycache__/ / result -->
+<!-- FILL: stack-specific — add stack-specific ignore lines, e.g. node_modules/ / dist/ / *.db / __pycache__/ / result -->

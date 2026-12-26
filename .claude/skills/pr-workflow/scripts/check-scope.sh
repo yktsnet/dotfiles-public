@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ブランチの変更（コミット済みとステージ済み）のファイル一覧が、Issue の `対象` と一致するかを確かめる。
-# 一致すれば無言で終了コード0。食い違えば足りないパスと余計なパスを分けて出して1。
+# Check that the list of files changed on the branch (committed and staged) matches the Issue's `対象`.
+# Silent with exit code 0 if they match. Otherwise print missing and extra paths separately and exit 1.
 #
-#   check-scope.sh <Issue ファイル>
+#   check-scope.sh <Issue file>
 set -euo pipefail
 
 issue="${1:-}"
@@ -11,9 +11,9 @@ if [ -z "$issue" ] || [ ! -f "$issue" ]; then
   exit 2
 fi
 
-# `対象` の読み取り。1行のカンマ区切りと、次行からの `- ` 箇条書きの両方を受ける。
-# 括弧書きの注記（半角・全角）は、全角を半角へ揃えてから先に落とす（ロケールに依らず動かすため）。注記の中のカンマで分割を誤らないため。
-# `対象外:` は行頭の `対象:` に一致しないので混ざらない。
+# Reading `対象`. Both a comma list on one line and a `- ` bullet list from the next line are accepted.
+# Parenthesized notes (half- or full-width) are removed first, after normalizing full-width ones to half-width (so it works regardless of locale). This keeps commas inside a note from splitting wrongly.
+# `対象外:` does not match `対象:` at line start, so it does not get mixed in.
 declared=$(awk '
   BEGIN { inblock = 0 }
   /^対象:/ { inblock = 1; sub(/^対象:/, ""); if ($0 ~ /[^ \t]/) print; next }

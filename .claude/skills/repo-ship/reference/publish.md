@@ -1,59 +1,59 @@
-# publish：Public にする
+# publish: make it Public
 
-Private → Public は**公開後に取り消せない唯一の不可逆点**（履歴は fork・クロール・アーカイブに残りうる）。gh 一発で公開せず、必ず本手順を踏む。
+Private → Public is **the only irreversible point, which cannot be undone after publishing** (history can remain in forks, crawls, and archives). Do not publish with a single gh command; always go through this procedure.
 
-## 前提
+## Premises
 
-- scaffold 段が済んでいる（LICENSE・README コアメッセージ・CI。共有のリポなら dependabot も）。未実施ならそちらが先。
-- README の肉付け（readme 段）・英語版（i18n 段）は公開前に済んでいるのが既定。user が明示的に急ぐ場合のみ省略可。
+- The scaffold stage is done (LICENSE, README core message, CI; dependabot too for shared repos). If not, do that first.
+- Fleshing out the README (readme stage) and the English version (i18n stage) are by default done before publishing. They may be omitted only when the user explicitly is in a hurry.
 
-## 1. 全履歴シークレットスキャン（公開前・必須）
+## 1. Full-history secret scan (before publishing, mandatory)
 
-ワーキングツリーだけでなく **git 履歴全体** を見る。
+Look at **the whole git history**, not just the working tree.
 
 ```bash
-# 汎用スキャン（gitleaks）
+# generic scan (gitleaks)
 nix run nixpkgs#gitleaks -- detect --source . --log-opts="--all"
 ```
 
 ```bash
-# フリート固有値スキャン: secrets-agents 辞書の実値が履歴に無いか
-# ~/dotfiles/secrets-agents/*.md の「実値」列（ドメイン・Tailscale IP・Tunnel UUID・
-# OAuth Secret・SSH ユーザ等）を対象に、履歴全体を grep する
-git grep -I "{実値}" $(git rev-list --all) | head
+# fleet-specific value scan: check that real values from the secrets-agents dictionary are not in history
+# grep the whole history for the values in the "実値" column of ~/dotfiles/secrets-agents/*.md
+# (domains, Tailscale IPs, Tunnel UUIDs, OAuth Secrets, SSH users, etc.)
+git grep -I "{real value}" $(git rev-list --all) | head
 ```
 
-辞書の実値は多いので、そのリポに関係しうるもの（デプロイ先・使用サービス）に絞ってよい。ただし `<BASE_DOMAIN>`・Tailscale IP・OAuth/tskey 系は必ず全履歴を確認する。
+The dictionary has many real values, so you may narrow to those that could relate to the repo (deploy targets, services used). But always check the full history for `<BASE_DOMAIN>`, Tailscale IPs, and OAuth/tskey values.
 
-**検出された場合**: 公開を中止して user に報告する。履歴書き換え（`git filter-repo`）は影響が大きいため相談者が勝手にやらない。
+**If something is detected**: stop publishing and report to the user. Rewriting history (`git filter-repo`) has large effects, so the advisor (相談者) does not do it on their own.
 
-## 2. 直前チェック
+## 2. Last-minute check
 
 ```
-[ ] スキャン結果クリーン（gitleaks + 辞書 grep）
-[ ] LICENSE の年・owner が正しい
-[ ] README の画像・GIF がリポ内パス参照（外部 URL や private 依存が無い）
-[ ] .env が追跡されていない（git ls-files | grep -c '\.env$' が 0）
-[ ] GitHub Secrets に登録済みの値がワークフロー YAML に直書きされていない
+[ ] Scan result clean (gitleaks + dictionary grep)
+[ ] LICENSE year and owner are correct
+[ ] README images and GIFs reference in-repo paths (no external URLs or private dependencies)
+[ ] .env is not tracked (git ls-files | grep -c '\.env$' is 0)
+[ ] Values registered in GitHub Secrets are not written directly in workflow YAML
 ```
 
-## 3. 公開
+## 3. Publish
 
-スキャン結果を user に提示し、公開してよいか**この時点で一度確認する**（不可逆のため。事前に「公開まで一括でやって」と明示されている場合は省略可）。
+Present the scan result to the user and **confirm once at this point** whether it is OK to publish (because it is irreversible; may be omitted if "do everything through publishing at once" was stated explicitly beforehand).
 
 ```bash
 gh repo edit {owner}/{repo} --visibility public --accept-visibility-change-consequences
 ```
 
-## 4. 公開直後の設定（private/Free では設定できなかったもの）
+## 4. Settings right after publishing (those that could not be set on private/Free)
 
-dependabot の auto-merge workflow を入れたリポだけで行う。入れていなければ飛ばす。
+Do this only for repos with the dependabot auto-merge workflow. Skip if not added.
 
 ```bash
-# auto-merge 有効化（dependabot-auto-merge workflow の前提）
+# enable auto-merge (premise of the dependabot-auto-merge workflow)
 gh repo edit {owner}/{repo} --enable-auto-merge
 
-# main の ruleset: required status check に CI のジョブ名、bypass に Repository admin
+# ruleset on main: CI job name in required status checks, Repository admin in bypass
 gh api repos/{owner}/{repo}/rulesets -X POST --input - <<'EOF'
 {
   "name": "main-protection",
@@ -72,30 +72,30 @@ gh api repos/{owner}/{repo}/rulesets -X POST --input - <<'EOF'
 EOF
 ```
 
-`"context": "test"` は CI のジョブ名に合わせる（`ci.yml` の `jobs.{name}`）。`actor_id: 5` は Repository admin。
+Match `"context": "test"` to the CI job name (`jobs.{name}` in `ci.yml`). `actor_id: 5` is Repository admin.
 
-## 5. 公開後の確認
+## 5. Checks after publishing
 
 ```
-[ ] リポページが匿名で見える（gh api repos/{owner}/{repo} --jq .private が false）
-[ ] README の CI バッジ・GIF が描画される
-[ ] §4 を行ったなら、ruleset が active（gh api repos/{owner}/{repo}/rulesets --jq '.[].name'）で allow_auto_merge が true
+[ ] The repo page is visible anonymously (gh api repos/{owner}/{repo} --jq .private is false)
+[ ] The README's CI badge and GIF render
+[ ] If §4 was done, the ruleset is active (gh api repos/{owner}/{repo}/rulesets --jq '.[].name') and allow_auto_merge is true
 ```
 
-## 6. ローカルの配置換え（~/github-private → ~/github-public）
+## 6. Relocate locally (~/github-private → ~/github-public)
 
-ローカルの規約は「visibility とディレクトリを一致させる」。公開が確認できたら作業コピーを**確認を取らずにそのまま移す**（user への確認は §3 の公開判断で済んでいる。mv は可逆であり、ここで止まると配置換えが漏れる。この段の完了条件に含む）。
+The local convention is "match visibility and directory". Once publishing is confirmed, **move the working copy as is without asking for confirmation** (the user's confirmation was settled by the publishing decision in §3. mv is reversible, and stopping here leads to the relocation being missed. It is part of this stage's definition of done).
 
 ```bash
 mv ~/github-private/{repo} ~/github-public/{repo}
 ```
 
-git 自体は無風（リポは自己完結・リモート URL はパス非依存）。整合を取るのは**旧パスを絶対参照している周辺**で、以下を確認する。
+git itself is unaffected (the repo is self-contained and the remote URL does not depend on the path). What needs to be made consistent is **the surroundings that reference the old path absolutely**; check the following.
 
 ```bash
-# 他リポ・設定からの絶対パス参照（PYTHONPATH・スクリプト・launchd・cron 等）
+# absolute path references from other repos and settings (PYTHONPATH, scripts, launchd, cron, etc.)
 grep -rn "github-private/{repo}" ~/dotfiles ~/github-private ~/github-public 2>/dev/null
 ```
 
-- venv（`pip install -e` 済み含む）は旧パスを記録しているため、移動後に作り直す
-- 開いているエディタ・実行中の Claude セッションは旧パスを見ているので、user に移動した旨を伝える
+- venvs (including `pip install -e` ones) record the old path, so recreate them after moving
+- Open editors and running Claude sessions are looking at the old path, so tell the user it was moved

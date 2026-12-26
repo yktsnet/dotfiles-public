@@ -1,20 +1,20 @@
-# nixpkgs に無いツールを Nix 管理で入れる
+# Installing a tool not in nixpkgs under Nix management
 
-「便利ツールを突発的に入れたい。でも `npx` / `pip install` 直叩きは他が全部 Nix 管理なのに一貫性を欠く」——その時の定石。
-原則: **nixpkgs に在ればそれを使う。無ければ derivation を書いて `home.packages` に載せる。** 素の `npx` 常用やグローバル npm/pip は避ける（再現性が壊れる）。
+"I suddenly want to add a handy tool. But running `npx` / `pip install` directly is inconsistent when everything else is Nix-managed" — the standard approach for that.
+Principle: **use nixpkgs if it has it. If not, write a derivation and add it to `home.packages`.** Avoid routine bare `npx` and global npm/pip (reproducibility breaks).
 
-最初に在庫確認:
+First, check availability:
 
 ```sh
-nix eval nixpkgs#<pkg> --raw 2>&1 | head   # 在れば即採用
-npm view <pkg> version bin                  # npm 製か・bin 名の確認
+nix eval nixpkgs#<pkg> --raw 2>&1 | head   # if present, adopt immediately
+npm view <pkg> version bin                  # check whether it is npm-made and the bin name
 ```
 
 ---
 
-## Python ツール — `buildPythonApplication`
+## Python tools — `buildPythonApplication`
 
-`fetchFromGitHub` + 固定 hash + `buildPythonApplication`。
+`fetchFromGitHub` + pinned hash + `buildPythonApplication`.
 
 ```nix
 pkgs.python3Packages.buildPythonApplication rec {
@@ -23,7 +23,7 @@ pkgs.python3Packages.buildPythonApplication rec {
   pyproject = true;
   src = pkgs.fetchFromGitHub {
     owner = "..."; repo = "..."; rev = "vx.y.z";
-    hash = "sha256-...";   # 初回は lib.fakeHash → エラーに出る実値を埋める
+    hash = "sha256-...";   # first time use lib.fakeHash → fill in the real value shown in the error
   };
   build-system = with pkgs.python3Packages; [ hatchling ];
   dependencies = with pkgs.python3Packages; [ httpx click ];
@@ -31,11 +31,11 @@ pkgs.python3Packages.buildPythonApplication rec {
 }
 ```
 
-ランタイムにブラウザ等の外部資産が要る場合は `symlinkJoin` + `makeWrapper` でラップ。
+If external assets such as a browser are needed at runtime, wrap with `symlinkJoin` + `makeWrapper`.
 
-## Rust ツール — `buildRustPackage`
+## Rust tools — `buildRustPackage`
 
-手本はリポ直下の `home-manager/modules/ctx.nix`。
+The model is `home-manager/modules/ctx.nix` in the repo.
 
 ```nix
 pkgs.rustPlatform.buildRustPackage rec {
@@ -45,16 +45,16 @@ pkgs.rustPlatform.buildRustPackage rec {
     owner = "..."; repo = "..."; rev = "vx.y.z";
     hash = "sha256-...";
   };
-  cargoHash = "sha256-...";   # 初回は lib.fakeHash → エラーに出る実値を埋める
+  cargoHash = "sha256-...";   # first time use lib.fakeHash → fill in the real value shown in the error
   doCheck = false;
 }
 ```
 
 ---
 
-## npm / node ツール — `buildNpmPackage`
+## npm / node tools — `buildNpmPackage`
 
-Python 版の node 版。`package-lock.json` が要る。
+The node version of the Python one. Needs `package-lock.json`.
 
 ```nix
 pkgs.buildNpmPackage rec {
@@ -64,18 +64,18 @@ pkgs.buildNpmPackage rec {
     owner = "..."; repo = "..."; rev = "vx.y.z";
     hash = "sha256-...";
   };
-  npmDepsHash = "sha256-...";   # FOD。初回 lib.fakeHash → ビルドエラーの実値を埋める
-  dontNpmBuild = false;         # ビルド要否はパッケージ次第
+  npmDepsHash = "sha256-...";   # FOD. first time lib.fakeHash → fill in the real value from the build error
+  dontNpmBuild = false;         # whether a build is needed depends on the package
 }
 ```
 
-`npmDepsHash` は src の `package-lock.json` から計算される固定出力。lock が無いタグだと通らない → 下のフォールバックへ。
+`npmDepsHash` is a fixed output computed from `package-lock.json` in src. A tag without a lock file will not pass → go to the fallback below.
 
 ---
 
-## フォールパック — `writeShellScriptBin` で npx ラップ
+## Fallback — wrap npx with `writeShellScriptBin`
 
-lockfile が無い／derivation 化が重すぎる時。純粋性は落ちるがバージョン固定の Nix 管理は保てる。
+When there is no lockfile or turning it into a derivation is too heavy. Purity drops, but version-pinned Nix management is kept.
 
 ```nix
 pkgs.writeShellScriptBin "<name>" ''
@@ -85,20 +85,20 @@ pkgs.writeShellScriptBin "<name>" ''
 
 ---
 
-## 配線（どこに載せるか）
+## Wiring (where to put it)
 
-- 単独ツールは `home-manager/modules/<name>.nix` を新規作成し、その中で derivation 定義 + `home.packages = [ pkg ];`。
-- それを必要なデバイスに import する。経路は2つ:
-  - Linux 共通: `devices/common/home.nix` の `imports`。
-  - デバイス個別: `devices/<host>/home.nix` の `imports` か `home.packages` 直書き。
-- どのホストで使うかを決めてから配線する（全ホストに撒かない）。
+- For a standalone tool, create `home-manager/modules/<name>.nix` and, inside it, the derivation definition + `home.packages = [ pkg ];`.
+- Import it into the devices that need it. There are two routes:
+  - Common to Linux: `imports` in `devices/common/home.nix`.
+  - Per device: `imports` in `devices/<host>/home.nix`, or written directly in `home.packages`.
+- Decide which hosts use it before wiring (do not scatter it to all hosts).
 
-## アップデート追随
+## Following updates
 
-この手法（`fetchFromGitHub` を derivation 内に直書き）は dependabot の `nix` ecosystem の対象外。dependabot が見るのは `flake.lock`（flake input）のみで、flake外で手書き pin した version/rev/hash は自動更新されず、追随には手作業が要る。
-候補が増えてきたら flake input（`flake = false;`）へ切り出す選択肢もあるが、`cargoHash`/`npmDepsHash` 等の依存ハッシュは連動しないため部分的な自動化にしかならない。1個体だけなら手作業のままで十分。
+This technique (writing `fetchFromGitHub` directly in the derivation) is outside dependabot's `nix` ecosystem. dependabot only looks at `flake.lock` (flake inputs); a version/rev/hash pinned by hand outside flake is not updated automatically, and following it needs manual work.
+When candidates increase, there is also the option of cutting them out into flake inputs (`flake = false;`), but dependency hashes such as `cargoHash`/`npmDepsHash` do not move with it, so it is only partial automation. For a single item, manual work is enough.
 
-## 静的チェック
+## Static checks
 
-`nix-instantiate --parse <file>`（構文）。実ビルド確認（`home-manager build` / `nix flake check`）は user に委ねる。
-hash 解決は実ビルドが要るので、初回 `lib.fakeHash` 埋め直しは検証手順に明記して渡す。
+`nix-instantiate --parse <file>` (syntax). Leave confirmation by actual build (`home-manager build` / `nix flake check`) to the user.
+Resolving hashes needs a real build, so state the first-time `lib.fakeHash` refill in the verification steps and hand it over.

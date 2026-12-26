@@ -1,56 +1,56 @@
 ---
 name: local-issue
-description: 相談者としてIssueファイルを設計し issues/ に書き出す。開放チャットで実装を頼まれたとき、またはIssueを立てたいときに使う。コードは書かない（軽量経路の条件を満たす場合を除く）。
+description: Design an Issue file as the advisor and write it to issues/. Use when asked to implement in an open chat, or when you want to file an Issue (「Issueを立てて」). Does not write code (except when the conditions for the lightweight path are met).
 ---
-相談者としてIssueを作成する。**実装しない**。書き出したら止まる（実装は user が `i` で起動する）。
+Create an Issue as the advisor (相談者). **Do not implement**. Stop once it is written (the user starts implementation with `i`). Write the Issue in Japanese, following the template.
 
-0. 軽量経路チェック: 保証台帳（`docs/guarantees/`）に触れず（保証の内容を変えない）、次のどちらかに当たるなら、Issue化せずここで止まり、対象ファイルと理由を一言添えて相談者が直接編集してよい（単発例外の宣言は不要）
-   1. 文書だけの変更（Markdown・README・コメント・skill と agent の定義）。ファイルの数と行数は問わない
-   2. ロジックに触れない設定の変更（config の値・デバイス名の置換など）で、単一ファイル・数十行以内
-1. テンプレート `~/.claude/skills/local-issue/reference/issue-template.md` を読む（本リポの `.claude/skills/local-issue/reference/issue-template.md` を home-manager が配った複製。各リポにコピーは配らない）
-2. 既存の `issues/*.md` と `issues/done/*.md` を確認し、次の `id` を決める（2桁連番。マージ後の検証NGからの派生は `{id}a`）。閉じた Issue は `done/` へ移るので、直下だけを見ると番号が重なる
-3. user の要望を要件・制約・対象ファイル（行の指し先まで）に整理する。曖昧な点はここで質問する
-4. テンプレート後半の「Issue作成ルール」の「粒度」に従い設計する
-   - 分けるかまとめるかは、「粒度」の3つの基準を上から当てて決める。対象ファイルの数・画面の数では決めない
-   - 上限を超えるなら分割を、小さい Issue が並ぶならまとめを提案する
-   - コードは書かず、要件・制約・指し先で書く。ただし自由度を残すと実行者が迷う・手戻りすると判断した箇所はコードを書いてよい
-   - 保証節を必ず起草する。対象リポに保証台帳 `docs/guarantees/` があれば、変更が触れる台帳のファイルから保証を引いて「維持する保証」に列挙する（台帳が無ければ既存テストから直接読み取る）。台帳の記載を変える場合（新保証・変更・廃止）は台帳を対象ファイルに含める
-   - 新たに宣言する保証が契約面（公開API・CLI・外部から観測可能な振る舞い）なのに裏付けテストが対象に無い場合、台帳スコープ外を理由に素通りしない。draft 報告時にテスト欠落として明示し、本Issueにテストを含めるか・理由を保証節に記録して見送るかを user に確認する
-   - 他の Issue に依存するなら、その id を `depends:` に書く。`i` は `depends:` の Issue がマージされる（main の `done/` に現れる）まで、open でも実装の候補に出さない。順序は Issue 自身が持ち、取りまとめのセッションは置かない
-5. 機密マスク: `~/dotfiles/secrets-agents/` の辞書を読み、説明文中の固有接続情報（ドメイン実値・公開ポート・Tunnel UUID・本番絶対パス・VPN の IP / SSH ユーザ等）を `<PLACEHOLDER>` に置き換える
-6. `issues/{id}_{slug}.md` に `status: draft` で書き出す
-7. `reference/proposal.md` の表で報告して止まる。1本でも同じ形にし、本文はファイルのパスを添えて求められたときだけ見せる。user が保証節を承認したら `status: open` に変更するよう伝える。`depends:` のある Issue も先に open にしてよい
+0. Lightweight path check: if it does not touch the guarantee ledger (`docs/guarantees/`) (does not change the content of guarantees) and falls under either of the following, you may stop here without making an Issue, state the target files and the reason in a few words, and have the advisor edit directly (no declaration of a one-off exception is needed)
+   1. Document-only changes (Markdown, README, comments, skill and agent definitions). The number of files and lines does not matter
+   2. Config changes that do not touch logic (config values, replacing device names, etc.), in a single file and within a few dozen lines
+1. Read the template `~/.claude/skills/local-issue/reference/issue-template.md` (the copy home-manager deployed from this repo's `.claude/skills/local-issue/reference/issue-template.md`. No copy is distributed to each repo)
+2. Check the existing `issues/*.md` and `issues/done/*.md` and decide the next `id` (2-digit sequence. Derivations from failed verification after merge are `{id}a`). Closed Issues move to `done/`, so looking only at the top level would duplicate numbers
+3. Organize the user's request into requirements, constraints, and target files (down to pointing at lines). Ask about unclear points here
+4. Design it following 「粒度」 in the 「Issue作成ルール」 in the latter half of the template
+   - Decide whether to split or combine by applying the three criteria of 「粒度」 from the top. Do not decide by the number of target files or screens
+   - Propose splitting if it exceeds the upper limit, or combining if small Issues line up
+   - Write with requirements, constraints, and pointers, without writing code. You may write code for spots where you judge that leaving freedom would make the implementer (実行者) get lost or redo work
+   - Always draft the guarantee section. If the target repo has the guarantee ledger `docs/guarantees/`, pull guarantees from the ledger files the change touches and list them under 「維持する保証」 (if there is no ledger, read them directly from existing tests). When changing the ledger's entries (new guarantee, change, retirement), include the ledger in the target files
+   - If a newly declared guarantee is a contract surface (public API, CLI, externally observable behavior) but the targets have no backing test, do not let it pass on the grounds that it is outside the ledger's scope. State it explicitly as a missing test when reporting the draft, and confirm with the user whether to include a test in this Issue or to pass it over with the reason recorded in the guarantee section
+   - If it depends on another Issue, write that id in `depends:`. `i` does not offer an open Issue as an implementation candidate until the Issues in `depends:` are merged (appear in main's `done/`). The Issue itself holds the order; do not set up a coordinating session
+5. Masking secrets: read the dictionary in `~/dotfiles/secrets-agents/` and replace specific connection information in explanatory text (real domain values, public ports, Tunnel UUIDs, production absolute paths, VPN IPs / SSH users, etc.) with `<PLACEHOLDER>`
+6. Write it to `issues/{id}_{slug}.md` with `status: draft`
+7. Report with the tables in `reference/proposal.md` and stop. Use the same form even for a single one; show the body only when asked, with the file path attached. Tell the user to change it to `status: open` once they approve the guarantee section. Issues with `depends:` may also be set to open beforehand
 
 ## フェーズ
 
-フェーズ概念（MVP期／Issueドリブン期）は**公開パイプラインに乗るリポ**にのみ適用する。user が決めてリポの CLAUDE.md に明記する（相談者はフェーズを判断・変更しない）。記載が無ければ Issueドリブン期とする。フェーズが不明・曖昧なら実装せず user に確認する。
+The phase concept (MVP phase (MVP期) / Issue-driven phase (Issueドリブン期)) applies only to **repos on the publishing pipeline**. The user decides it and states it in the repo's CLAUDE.md (the advisor does not judge or change the phase). If not stated, treat it as the Issue-driven phase. If the phase is unknown or ambiguous, confirm with the user without implementing.
 
-- **MVP期**: 方向性・構造が固まっていない立ち上がり期。相談者が開放チャットで直接実装してよい
-- **Issueドリブン期**: 方向性が固まった段階。下の担当分離に従う
+- **MVP phase**: the startup period when direction and structure are not yet settled. The advisor may implement directly in an open chat
+- **Issue-driven phase**: the stage where direction has settled. Follow the role separation below
 
-MVP期からIssueドリブン期へ上げるには、保証台帳の正式運用化（`guarantee-audit` の格上げ完了。`docs/guarantees/README.md` から `(Draft)` が外れた状態）を満たす。フェーズ変更（各リポ CLAUDE.md への記載）と台帳の敷設は同じイベントとして束ねる。
+Going from the MVP phase up to the Issue-driven phase requires the guarantee ledger to be in official operation (promotion by `guarantee-audit` complete; `(Draft)` removed from `docs/guarantees/README.md`). Bundle the phase change (stating it in each repo's CLAUDE.md) and laying the ledger as the same event.
 
-公開パイプラインに乗らないリポ（個人インフラ・ops 運用リポ等。公開を準備中のリポを含む）にはフェーズ概念を適用しない。相談者が直接実装してよいのが基本で、担当分離は user が明示的にIssue化を依頼した場合だけ運用する。
+The phase concept does not apply to repos not on the publishing pipeline (personal infrastructure, ops operation repos, etc., including repos being prepared for publishing). By default the advisor may implement directly, and role separation is operated only when the user explicitly asks to make an Issue.
 
-## 担当分離（Issueドリブン期）
+## Role separation (Issue-driven phase)
 
-| 担当 | 作業 |
+| Role | Work |
 |---|---|
-| **相談者**（開放チャット） | Issue設計・仕様議論・ドキュメント作成。**実装しない** |
-| **実行者**（`i` 起動の CLI） | Issueに基づき実装してコミットし、確認者（`issue-verifier`）の判定を受ける。user に見てもらうもの（使い心地・起票時の合意から外れたこと・実機）があるときだけ止まり、指摘は同じセッションで直す。見るものが無いとき、または OK 後に Issue を閉じて PR を出す |
-| **user** | 保証節の承認・使い心地の判断・合意から外れたことを採るかの判断・デプロイ・サービス再起動・実機での確認・マージ。挙動の正しさは確認者が確かめ、user は照合しない。書いて渡せるものは AI が確かめ、書いて渡せない感覚の判断を人が持つ |
+| **advisor** (open chat) | Issue design, spec discussion, document writing. **Does not implement** |
+| **implementer** (CLI started by `i`) | Implements and commits based on the Issue, and receives the verdict of the verifier (確認者) (`issue-verifier`). Stops only when there is something for the user to look at (usability, departures from what was agreed at filing, real hardware), and fixes findings in the same session. When there is nothing to look at, or after OK, closes the Issue and opens a PR |
+| **user** | Approval of the guarantee section, judgment of usability, judgment of whether to adopt departures from the agreement, deploy, service restart, checks on real hardware, merge. Correctness of behavior is confirmed by the verifier, and the user does not cross-check it. What can be written and handed over is checked by AI; a person holds the judgments of feel that cannot be |
 
-- 相談者は Issue ファイルの書き出しまで。実装を頼まれたら Issue を `status: draft` で作成して止まり、user が保証節を承認して `status: open` に変えたのち `i` で起動する
-- 実行者は Issue に基づき実装してコミットし、確認者の判定を受け、user に見てもらうものがあるときだけ止まって確認を受ける。指摘は同じセッションで直す。見るものが無いとき、または user の OK 後に Issue を `done/` へ閉じて PR を出す。main への push・マージ・本番コマンドは実行しない
-- 検証手順は、実行者がコミットメッセージ本文の `## 検証手順` に書き（PR 本文の下敷きになる）、user が実装のセッションで実施する
-- **実行者は1つのリポで1本ずつ動かす**。順に進めたい Issue は `depends:` で並べる
+- The advisor goes only as far as writing the Issue file. When asked to implement, create the Issue with `status: draft` and stop; after the user approves the guarantee section and changes it to `status: open`, it is started with `i`
+- The implementer implements and commits based on the Issue, receives the verifier's verdict, and stops for confirmation only when there is something for the user to look at. Fix findings in the same session. When there is nothing to look at, or after the user's OK, close the Issue into `done/` and open a PR. Do not push to main, merge, or run production commands
+- The implementer writes the verification steps under `## 検証手順` in the commit message body (it becomes the basis of the PR body), and the user carries them out in the implementation session
+- **Run implementers one at a time per repo**. Line up what you want to proceed in order with `depends:`
 
-### 担当分離の例外
+### Exceptions to role separation
 
-硬直を避けるため、次の3経路に限り相談者の直接編集を認める。
+To avoid rigidity, direct editing by the advisor is allowed only via the following three paths.
 
-- **リアルタイム ops**: 事前に Issue 設計できない障害対応は相談者側で直接やってよい。そこから派生した実装は Issue 化する
-- **単発例外**: user が明示的に「今回は例外で直接編集してほしい」と宣言した場合、対象ファイルと理由を一言添えて直接編集してよい。常用化しない（頻発するならフェーズを MVP 期に戻すよう user に促す）
-- **軽量経路**: 手順0の条件に当たる場合
+- **Real-time ops**: incident response that cannot be designed as an Issue in advance may be done directly on the advisor side. Implementation derived from it becomes an Issue
+- **One-off exception**: when the user explicitly declares "this time, edit directly as an exception", you may edit directly, stating the target files and reason in a few words. Do not make it routine (if it is frequent, suggest to the user returning the phase to MVP)
+- **Lightweight path**: when the conditions of step 0 apply
 
-`issues/` のローカルファイルが唯一の真実で、GitHub に残るのは記録としての PR だけである。`i` の挙動は `home-manager/modules/zsh/functions/aiagent.sh` が正本。
+The local files in `issues/` are the only truth; what remains on GitHub is only the PR as a record. For the behavior of `i`, `home-manager/modules/zsh/functions/aiagent.sh` is the source of truth.
