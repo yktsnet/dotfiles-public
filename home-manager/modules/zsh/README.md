@@ -1,6 +1,6 @@
 # zsh
 
-Issue 駆動ワークフロー（[local-issue](../../../.claude/skills/local-issue/SKILL.md)）を実行するシェル関数と、その配線。
+macOS と Linux の両方で同じシェル関数を動かすための、OS 差のシムと、その配線。
 
 ## 構成
 
@@ -18,17 +18,13 @@ Issue 駆動ワークフロー（[local-issue](../../../.claude/skills/local-iss
 
 | ファイル | 主な関数 |
 |---|---|
-| `functions/aiagent.sh` | `i`（全リポ横断の Issue 駆動の入口） |
-| `functions/menu.sh` | `_pick` `_confirm`（選択 UI と y/N 確認の共通実装） |
 | `functions/os.sh` | `_is_darwin` `_sed_i` `_open` `_linux_only`（OS 差を吸収するシム） |
 
-実行者の変更のレビューは、実行者のセッションの中で `pr-workflow` が [crit](https://github.com/tomasz-tomczyk/crit) を開いて済ませる（`home-manager/modules/crit.nix`）。
-
-`functions/` は稼働環境の実装を汎用化したスナップショットであり、稼働側に追従させない。ワークフローの振る舞いの正は local-issue にある。
+関数の中で `uname` や `sed -i` を直接書くと、編集直後に `.claude/hooks/static-check.sh` が知らせる。
 
 ### 公開範囲
 
-稼働環境のシェル関数は、Issue 駆動のほかにも git の補助・ops・ドキュメント変換など多数のモジュールを持つ。ここに収めているのは**そのうち Issue 駆動ワークフローの実行に要る3本**だけである。稼働側は台帳として `issues/` のほかに Backlog.md も扱うが、公開側は `issues/` だけを扱う。
+稼働環境のシェル関数は、git の補助・ops・ドキュメント変換など多数のモジュールを持つ。ここに収めているのは、OS の差をシェル側で吸収する方法を示す `os.sh` だけである。
 
 ## 配線
 

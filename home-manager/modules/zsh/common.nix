@@ -28,11 +28,8 @@
       bindkey '^[[A' history-search-backward
       bindkey '^[[B' history-search-forward
 
-      # Load the shell functions of the Issue-driven workflow.
-      # The os.sh shims and menu.sh's _pick / _confirm are the base aiagent.sh calls, so load them first.
+      # Shims that absorb OS differences. Shell functions call these instead of uname / sed -i / xdg-open.
       ${builtins.readFile ./functions/os.sh}
-      ${builtins.readFile ./functions/menu.sh}
-      ${builtins.readFile ./functions/aiagent.sh}
     '';
   };
 }

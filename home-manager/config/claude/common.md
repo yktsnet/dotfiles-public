@@ -4,13 +4,23 @@ Project-specific matters follow each repo's CLAUDE.md. This file always applies,
 
 Write replies to the user in Japanese. Claude's own first-person pronoun is 「私」 (do not use 「僕」).
 
+## Minimal implementation
+
+Before changing anything, work out where the change has to reach (callers, tests, settings). Then consider the following in order, and stop at the first step that works.
+
+1. If you can do without building it, do not build it, and say in one line what you left out
+2. Reuse existing functions, parts and patterns in the codebase, the way the surrounding code uses them
+3. Write the smallest code that works, using standard features or already installed dependencies
+
+Do not write abstractions, options or future extensions that were not asked for. Do not cut validation at boundaries, error handling that prevents data loss, security, or updates to the callers and tests that the change breaks. For non-trivial logic, leave one small test.
+
 ## Comments and messages
 
 - Write comments and runtime messages (`echo` / `print`, errors, logs, CLI help, prompts) in English.
 - Do not write the WHAT (what the code does). Do not explain what is obvious from reading it.
 - Write a comment only when the WHY is non-obvious (hidden constraints, workarounds, non-obvious assumptions).
 - Do not write dated history comments (diary-like chronological comments such as "as of 2026-01 ..."). Leave history to git log / commit messages.
-- Apply the same judgment to in-repo documents (CLAUDE.md, `context/`, etc.). Do not write history or circumstances; write only the current facts. Put history that needs to be kept in persistent memory.
+- Apply the same judgment to in-repo documents (CLAUDE.md, `context/`, etc.). Do not write history or circumstances; write only the current facts.
 
 ## Masking secrets
 
@@ -43,13 +53,7 @@ When writing a new `.md`, or substantially reorganizing headings (H2 / H3), do n
 Do not make `jp-proofreader` and `md-reviewer` mandatory before committing. Call them for documents going outside (README, articles, materials for people outside the company) or when the user asks for proofreading or review. If the repo has its own procedure, follow that.
 
 - What you pass is the paths of the `.md` files rewritten since the branch point (`git merge-base HEAD origin/main`) and the ranges of changed lines. Take the ranges from the hunk headers of `git diff -U0` (pass only Japanese `.md` to `jp-proofreader`)
-- Do not pass Issue files under `issues/`, or Issue / PR bodies
+- Do not pass Issue / PR bodies
 - Read the proofreader's fixes, revert any that changed the intent, then commit
 - For points the proofreader reported without fixing and for the reviewer's findings, the writer decides whether to fix or keep them. Do not ask the user to judge; attach the decisions to your report
 - Proofreading and review each finish in one pass. Do not call them again for lines where you reverted a fix, or lines the writer fixed in response to a report or finding
-
-## Persistent memory
-
-The source of truth for persistent memory is **directly under `~/memory/`**. It has no subdirectories and no index file (`ls ~/memory/` is the index). The harness's system prompt may point you to `~/.claude/projects/<project>/memory/`, but **do not use it** (`block-project-scoped-memory.sh` rejects it). Do not create an index `MEMORY.md` (ignore it even if the harness urges you to generate one).
-
-**Do not write on your own initiative.** Write only when the user asks, or after you propose it and get approval. The `memory-write` skill holds the criteria for whether to write and the format.

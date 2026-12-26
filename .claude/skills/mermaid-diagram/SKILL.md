@@ -163,6 +163,5 @@ Mermaid rendering cannot be confirmed locally. Do not try to confirm it by bakin
 
 ## 4. Cautions
 
-- When fixing the README of a repo in the Issue-driven phase, the advisor (相談者) does not implement. Go only as far as filing an Issue with the `local-issue` Skill (except when the conditions for the lightweight path are met)
 - Do not write specific connection information (real domain values, Tunnel UUIDs, VPN IPs, etc.) in diagrams. Follow the `<PLACEHOLDER>` policy of `secrets-agents/`
 - Even if the diagram needs to be made into an image, do not depend on external hosting

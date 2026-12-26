@@ -2,7 +2,7 @@
 
 This holds the criteria and procedure for READMEs. The goal is not to fit READMEs to a uniform template but to **make each repo's README a single coherent claim of its own**. Coherent means that core message (what the repo is, in a phrase) → target (whom it is for) → outline (the H2 structure that conveys it best) connect in a straight line. Set no fixed required sections; decide only the minimum per type.
 
-Run it before publish, when the content (architecture, technology choices, decisions) has settled. If there is a guarantee ledger (`docs/guarantees/`), link to it from the README.
+Run it before publish, when the content (architecture, technology choices, decisions) has settled. If there is an index of guarantees (`docs/guarantees.md`), link to it from the README.
 
 The order of thinking is as follows. The minimum is viewpoints to meet and does not fix the H2 order or names.
 
@@ -63,7 +63,7 @@ An unordered checklist. If all are met, how to cut, order, and name H2s is free.
 - A one-sentence core message (**the question**) directly under H1
 - **Results are in the README body** (tables, numbers. Do not defer to links)
 - There is a summary of the method (the full text may be moved to docs/)
-- There are replication steps. Write the guarantee as 「同じ手順・シード・素材版で同じ数字が出ることは設計している。それ以外は保証しない」. If there is a ledger (`docs/guarantees/`), link to it
+- There are replication steps. Write the guarantee as 「同じ手順・シード・素材版で同じ数字が出ることは設計している。それ以外は保証しない」. If there is an index of guarantees (`docs/guarantees.md`), link to it
 - Scope is stated (what is measured and what is not)
 
 Type C needs neither a problem→solution narrative nor the Why of technology choices in the body (the reason for selecting measuring instruments is enough in docs/).
@@ -155,7 +155,7 @@ Typical candidates (make only the applicable ones; do not set up empty files):
 | File | Contents | Target |
 |---|---|---|
 | `docs/design-decisions.md` | Full text of decisions (what was discarded, what would make you revisit) | Repos with JUDGE.md |
-| `docs/guarantees/` | Guarantee ledger. Link from the README's Scope section (laid by `guarantee-audit`) | Shared repos with tests |
+| `docs/guarantees.md` | Index of guarantees, generated from the comments next to the tests. Link from the README's Scope section (set up by `guarantee-audit`) | Shared repos with tests |
 | `docs/method.md` / `docs/reproduce.md` | Full text of method and replication | Type C |
 | `docs/usage.md` | API tables, environment variables, CLI details | Type B / apps |
 | `docs/release.md` | Release and publish steps | Registry-published repos |
