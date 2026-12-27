@@ -56,5 +56,24 @@ check allow "$here" "$here" "echo 'cd $there && touch a'"
 # Target has no settings.json
 check allow "$there" "$there" "cd $here && touch a"
 
+# Two repos that both relay: a command naming both must not make the hooks call each other endlessly.
+# The relay counts its calls and stops at 5, so a regression fails here instead of filling the process table.
+for r in a b; do
+  mk "$tmp/$r"
+  mkdir -p "$tmp/$r/.claude"
+  cat > "$tmp/$r/.claude/relay.sh" <<SH
+#!/usr/bin/env bash
+echo x >> "$tmp/calls"
+[ "\$(wc -l < "$tmp/calls")" -ge 5 ] && exit 0
+exec "$hook"
+SH
+  chmod +x "$tmp/$r/.claude/relay.sh"
+  echo '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/relay.sh"}]}]}}' \
+    > "$tmp/$r/.claude/settings.json"
+done
+check allow "$tmp/a" "$tmp/a" "cd $tmp/a; ls; cd $tmp/b; ls"
+calls=$(wc -l < "$tmp/calls" | tr -d ' ')
+[ "$calls" = 1 ] || { echo "FAIL want 1 relayed call, got $calls"; fail=1; }
+
 [ $fail -eq 0 ] && echo "ok"
 exit $fail

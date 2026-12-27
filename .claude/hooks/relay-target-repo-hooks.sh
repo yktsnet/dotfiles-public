@@ -11,6 +11,11 @@
 # Commands whose target cannot be determined (paths built from variables etc.) pass. This is not exhaustive; it picks up the forms usually typed across repos.
 set -u
 
+# A target repo may relay too. The outermost call already covers every target in the command, and relaying again
+# from a target would make two repos named in one command call each other endlessly.
+[ -z "${RELAY_TARGET_REPO_HOOKS:-}" ] || exit 0
+export RELAY_TARGET_REPO_HOOKS=1
+
 input=$(cat)
 
 printf '%s' "$input" | python3 -c '
