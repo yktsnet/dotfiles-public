@@ -83,7 +83,7 @@ mkdir -p "$(dirname "$out")"
 cat >"$out" <<MD
 # 保証の一覧
 
-保証駆動開発（GDD）では、何が壊れてはいけないか（保証）を人が先に承認し、それを固定するテストと実装はエージェントが書く。承認した保証は、それを守るテストの直前にコメントとして書き、各リポの一覧 \`docs/guarantees.md\` はコメントから書き出す。手で書いた台帳 \`docs/guarantees/\` のままのリポも、同じ表に数える。考え方は [Zenn: 保証駆動開発](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development) と [README の GDD の段落](../README.md#1-守る約束を先に書く) にある。この一覧は \`.github/scripts/guarantees-showcase.sh\` が週1回書き出すもので、手で直さない。
+保証駆動開発（GDD）では、何が壊れてはいけないか（保証）を人が先に承認し、それを固定するテストと実装はエージェントが書く。承認した保証は、それを守るテストの直前にコメントとして書き、各リポの一覧 \`docs/guarantees.md\` はコメントから書き出す。手で書いた台帳 \`docs/guarantees/\` のままのリポも、同じ表に数える。考え方は [Zenn: 保証駆動開発](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development) と [guarantee-audit](../.claude/skills/guarantee-audit/SKILL.md) にある。この一覧は \`.github/scripts/guarantees-showcase.sh\` が週1回書き出すもので、手で直さない。
 
 最終更新: ${latest}
 

@@ -4,133 +4,117 @@
 
 [![CI](https://github.com/yktsnet/dotfiles-public/actions/workflows/ci.yml/badge.svg)](https://github.com/yktsnet/dotfiles-public/actions/workflows/ci.yml)
 
-When developing with AI agents, the bottleneck moves from generating code to verification and conveying intent.
-This repository publishes the personal development platform built on that premise, as code, together with its Nix configuration, the machinery that separates roles, and its skills. The rules to be followed are not left to documents but placed in the environment (Nix, Claude Code deny rules and hooks, skills).
-Of the practices running here, the parts that carry over to team repositories are packaged as [sdlc-kit](https://github.com/yktsnet/sdlc-kit), and the parts that use the resulting artifacts and records for hiring, training, and evaluation as [mgmt-kit](https://github.com/yktsnet/mgmt-kit).
+This repository is a personal development environment that puts the rules AI agents must follow into hooks and settings instead of asking for them in prose, so that they work the same way in every repository and on every machine.
 
 ---
 
 ## Why
 
-Now that AI writes the code, the time goes into **verification** and **conveying intent**. Agents go wrong without noticing, and left alone they carry destructive operations and secret leaks straight into production. Conditions missing from a request get filled in by inference and the agent still finishes something that runs, so the gap is easy to miss.
+Writing a rule in CLAUDE.md or a skill does not mean it is followed. Long instructions get skimmed, and a skill is not opened unless the agent decides the moment calls for it. A rule placed in one repository does nothing in the next, and a setting on one machine does not exist on another.
 
-So this platform **does not assume a human who stays attentive**. The human decides "what must not break" and approves it; implementation and tests are left to the agents. When a promise is broken, a machine detects it and stops. The dividing line is **whether it can be written down and handed over**: for behavior, the agent runs the checks written in the Issue and confirms it itself; feel, which cannot be fully handed over in writing, is judged by a person who touches it.
+So the rules moved into the environment, in two respects.
+
+- **Force**: when a machine can tell that a rule is being broken, a hook stops the action right before it runs
+- **Reach**: the rules have one source, and a rebuild distributes it to every machine. Whichever repository the work starts in, the same rules apply
 
 ---
 
-## Principles
+## See it work
 
-The machinery rests on three principles.
+Suppose the agent calls the `pip` inside a virtual environment directly by path.
 
-1. **Write the promises down first**
-2. **Let mechanisms and separate contexts do the checking**
-3. **Leave humans only the judgments that cannot be written down**
+```bash
+/tmp/venv/bin/pip install requests
+```
 
-The order has dependencies. Without written promises, the mechanisms do not know what to enforce, and a separate context does not know what to check against. Without mechanisms that check, matching and watching creep back into the judgments meant to be left to humans.
+[block-non-nix-install.sh](.claude/hooks/block-non-nix-install.sh) stops it before it runs and returns this.
 
-The diagram below shows how one Issue reaches main. The consultant, executor, and verifier are roles that each run in a separate context (Design 2). Circled numbers mark the principle behind each step, and thick arrows are the user's actions.
+```text
+Every device in this fleet is managed by Nix. Direct installs with pip / brew / npm -g / cargo / gem
+are not allowed, not even inside a venv. Read the nix-tool-install skill and use nix run / nix shell /
+home.nix / the repo's shell.nix as appropriate. For a temporary Python dependency, use for example:
+nix-shell -p "python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])" --run '...'
+```
+
+**A rejection carries the reason and the right way to do it.** A rejected agent tries something else, and what it tries is decided by the rejection message.
+
+What gets stopped is an action, not a string. A command that is only quoted, as in `git commit -m "document pip install"`, passes. A deny rule that matches prefixes misses the call made by path.
+
+---
+
+## How rules travel
 
 ```mermaid
 flowchart TD
-    U([👤 user]) ==>|approve guarantees ①| I[/📋 Issue/]
-    C([💬 consultant]) -->|design| I
-    subgraph local [Executor's session, worktree]
-        I --> E([🛠️ executor])
-        E --> L[💾 commit]
-        L --> J{🔍 verifier ②}
-        J -->|fail| E
-        J -->|pass| V{❓ anything to show?}
-        V -->|yes| H{🧪 user check ③}
-        H -->|comments| E
-    end
-    V -->|no| P
-    H -->|OK| P
-    subgraph remote [GitHub]
-        P[📬 open the PR] ==>|user merges ③| M[(🌿 main)]
-    end
+    Src[/"📜 Source of the rules<br/>.claude/ and common.md"/] ==>|rebuild| A["💻 ~/.claude on machine A"]
+    Src ==>|rebuild| B["🖥️ ~/.claude on machine B"]
+    A --> S(["🤖 Applied to sessions<br/>in every repository"])
+    B --> S
+    S -.->|writes to another repository| R{{"🔁 Relay hook"}}
+    R -.->|applies its rules too| T[/"📁 .claude/ of the target"/]
 ```
 
-The user checks feel, real-machine behavior, and drift from the agreement made when the Issue was filed; when there is nothing to show, the executor goes straight on to the PR (Design 3).
+The source is [.claude/](.claude/) and [common.md](home-manager/config/claude/common.md), and [claude.nix](home-manager/modules/claude.nix) copies it to `~/.claude` on every rebuild. An edit to the copy disappears at the next rebuild, so a hook stops direct edits and returns the path of the source.
 
-The procedures, role definitions, and scripts for this flow are in sdlc-kit's [flow-team](https://github.com/yktsnet/sdlc-kit/tree/main/units/flow-team). What this repository holds is the rules that apply whichever repository the work is in, and the mechanisms that enforce them.
+Of all repositories, Claude Code reads the settings of only the one it was started in. When a session writes to another repository with `cd` or `git -C`, the rules that repository holds do not run. [relay-target-repo-hooks.sh](.claude/hooks/relay-target-repo-hooks.sh) reads the target from the command and applies its hooks and deny rules as well.
 
 ---
 
-## Design
+## What is enforced
 
-### 1. Write the Promises Down First
+| Rule | Mechanism | What the agent gets back |
+|---|---|---|
+| Install tools through Nix | [block-non-nix-install.sh](.claude/hooks/block-non-nix-install.sh) | How to install for each purpose |
+| Do not edit the distributed `~/.claude` | [block-live-claude-config-edit.sh](.claude/hooks/block-live-claude-config-edit.sh) | The path of the source to edit |
+| Do not switch branches in the original checkout | [no-branch-in-checkout.sh](.claude/hooks/no-branch-in-checkout.sh) | How to create a worktree |
+| In another repository, follow its rules too | [relay-target-repo-hooks.sh](.claude/hooks/relay-target-repo-hooks.sh) | The repository and the rule that stopped it |
+| Open pages for people in a form they can comment on | [route-browser-to-crit.sh](.claude/hooks/route-browser-to-crit.sh) | The command to use |
+| Create skills in the agreed place and form | [block-new-skill-md.sh](.claude/hooks/block-new-skill-md.sh) | The right place, or the missing field |
+| Check syntax and conventions right after an edit | [static-check.sh](.claude/hooks/static-check.sh) | The error from the check |
+| No rebuild, no edits to `flake.lock`, no access to secrets | deny rules in [settings.json](.claude/settings.json) | (stopped only) |
 
-Whatever a human decides is written down and handed over before anything is built.
+In CI, [tests/](.claude/hooks/tests/) check that what must be stopped does not pass and that commands that only read are not caught.
 
-At the center is **Guarantee-Driven Development (GDD)**. A human approves what must not break (the guarantees) in the Issue's guarantee section, and the agent writes the tests that pin it down along with the implementation. If TDD is the discipline of writing tests first, GDD is the discipline of approving the promises first. An approved guarantee is written as a `Guarantee:` comment right before the test that keeps it, and the index is generated from those comments. Because a promise is written in only one place, nobody has to match the index against the tests by hand. People do not read the index through: they ask what they want to know, and the agent looks it up and answers with the promise and the test that keeps it. Behavior not in the index is not a promise (guarantee-audit, [Zenn: Guarantee-Driven Development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development)). The number of promises in each repository is listed in [the guarantees index](docs/guarantees-showcase.md) (Japanese).
+---
 
-Development runs in two phases, **handing over the driving documents**. In the launch phase, before the direction is settled, PLAN.md (remaining work) and JUDGE.md (design decisions) drive the work (mvp-docs). Once the published behavior is marked with guarantees, the approved guarantees take over.
+## Where a rule goes
 
-### 2. Let Mechanisms and Separate Contexts Do the Checking
+A new rule goes to the first row that fits, from the top.
 
-Checking is not left to human attention.
+| Nature of the rule | Place |
+|---|---|
+| A command or an edit is enough to tell that it is broken | deny rule or hook |
+| A procedure with a single right answer | script |
+| Steps and criteria needed only for a certain kind of work | skill |
+| A short rule needed in every kind of work | [common.md](home-manager/config/claude/common.md) |
 
-**Mechanisms**: what must not be crossed (`rebuild` commands, edits to `flake.lock`, the secrets mapping) is stopped by deny rules and hooks. Each hook's rejection message states why it stopped and the correct route, because a rejected agent tries something else and what it tries comes from the message. For outward-facing documents or when requested, the writer passes them to the proofreader (jp-proofreader).
-
-**Separate contexts**: when the same model builds and checks, it cannot notice on its own that it has gone off course. The consultant designs the Issue, the executor implements it, and the verifier checks the work against the Issue alone. The verifier is never given the executor's explanation, because it would then read the work through the executor's intent and lose sight of where it drifts from the promise. The executor also writes the tests, and an expected value copied from the implementation's output passes along with the bug, so the verifier re-derives the expected values of the tests used as evidence from the Issue on its own.
-
-**Routing**: checks are routed in this order: deterministic checks (hooks, scripts, CI), then a separate context (an LLM such as the verifier), then a human. An LLM's check can come out differently on the same input, so anything that can be checked deterministically is not handed to an LLM to read; a script or hook does it instead (sdlc-kit's `issue.py` fails a mismatch between the diff and the Issue's `対象`, its target files). A separate context takes only what cannot be answered without reading, such as re-deriving expected values or judging whether the work has drifted from the promise.
-
-### 3. Leave Humans Only the Judgments That Cannot Be Written Down
-
-The user holds four things: approving the guarantee section, checking feel and real-machine behavior in the executor's session, deciding whether to accept anything that strays from the promise, and merging. The user is never asked to match behavior, and nothing is shown twice.
-
-Feel is checked first. For changes that show up on a screen, the screen is handed over before the tests and the guarantees are written. If feel changes the shape, tests written first are wasted.
-
-Narrowing this down also keeps human judgment from thinning out. As speed goes up, people grasp less and approvals drift into formality. Having handed off behavior matching, what people look at is narrowed to what only they can judge, so that every approval still holds.
+When a hook already returns the right way, the same rule is not kept in prose. Keeping the always-loaded text short makes the remaining rules less likely to be skimmed. The detailed criteria are in [skill-dev](.claude/skills/skill-dev/SKILL.md), and how stale rules are reviewed is in [consolidate-rules](.claude/skills/consolidate-rules/SKILL.md).
 
 ---
 
 ## Foundation
 
-### One Toolchain on Every Machine
-
-One flake manages the macOS and Linux development machines. When tools or versions differ between machines, agents stall on commands that are not found or fail at runtime.
-
-| Configuration | OS | Role |
-|---|---|---|
-| `linux-desktop` | NixOS (disko / SSD) | Primary dev machine |
-| `macbook` | macOS (nix-darwin) | Shares the home-manager layer with the Linux machine |
-
-OS differences are confined to `pkgs.stdenv.isDarwin` on the Nix side and the shims in `os.sh` on the shell side. When an agent tries to use `brew` or `npm -g`, `block-non-nix-install.sh` stops it and points to the Nix procedure (nix-tool-install).
-
-### One Source for Every Session
-
-The settings, hooks, and skills in `.claude/`, together with `home-manager/config/claude/common.md`, are the source of truth. `home-manager/modules/claude.nix` copies them into `~/.claude` on every rebuild, so the same rules apply whichever repository or machine Claude Code is opened on. `block-live-claude-config-edit.sh` rejects direct edits to `~/.claude` and returns the source path instead.
-
-### Secrets Stay Out of the Prose
-
-Issues, PRs, and commit messages use `<PLACEHOLDER>` instead of IPs, ports, and real hostnames. The mapping between real values and placeholders lives in `secrets-agents/`, which agents are not allowed to read or write. The mapping is encrypted with sops (age) and distributed through git, so every machine decrypts it with its own key and masks the same values (sops-secrets).
+| What it supports | Mechanism |
+|---|---|
+| The same tools on every machine | One Nix Flake manages macOS and Linux. OS differences are confined to `pkgs.stdenv.isDarwin` and [os.sh](home-manager/modules/zsh/functions/os.sh) |
+| Secrets never travel in plaintext | sops (age) ciphertext is distributed through git, and each machine decrypts it with its own key |
+| No connection details in issues, PRs or commits | A table that maps real values to `<PLACEHOLDER>` is decrypted to `secrets-agents/`. Agents are not allowed to read it |
 
 ---
 
-## Skills
+## Related
 
-Procedures and criteria are owned by the skill that uses them. The full index and the criteria for what gets published are in [.claude/skills/README.md](.claude/skills/README.md). Subagent definitions live in [.claude/agents/](.claude/agents/), and hooks in [.claude/hooks/](.claude/hooks/).
-
----
-
-## Tech Stack
-
-| Layer | Technology | Reason |
-|---|---|---|
-| Configuration | Nix Flakes, home-manager | Builds every machine's tools and settings from one declaration |
-| macOS | nix-darwin | Lets macOS share the home-manager layer with the Linux machine |
-| Disk | disko | Brings even the partition layout into the Nix declaration |
-| Secrets | sops-nix, age | Ships ciphertext through git and lets each machine decrypt with its own key; plaintext never travels between machines |
-| Agent | Claude Code | Its `settings.json` deny rules and PreToolUse hooks let prohibitions live as mechanisms rather than documents |
-| Review | crit | Gives the user and the agent one shared entry point for reviewing the executor's diff and local pages |
-| Sessions | tmux, tmux-claude-session-manager | Moves between parallel Claude Code sessions |
+| Where | What it tells you |
+|---|---|
+| [sdlc-kit](https://github.com/yktsnet/sdlc-kit) | The part of the way of working run in this environment that a team repository can adopt: the steps from issue to merge, the verifier, and the phases of guarantee-driven development |
+| [mgmt-kit](https://github.com/yktsnet/mgmt-kit) | The part that uses the resulting work and records for hiring, growth and reviews |
+| [Zenn: Removing repeated instructions with hooks](https://zenn.dev/yktsnet/articles/202608-claude-code-hooks) (in Japanese) | Why the hooks were made and how their checks are written |
+| [Zenn: Guarantee-driven development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development) (in Japanese) | The idea that a person first approves what must not break. The steps for marking existing tests are in [guarantee-audit](.claude/skills/guarantee-audit/SKILL.md), and the scale in each repository is in the [list of guarantees](docs/guarantees-showcase.md) |
 
 ---
 
 ## Scope
 
-Only the layers involved in developing with agents (Claude Code, secrets, review, and tmux session management) are extracted from the working dotfiles. Headless servers, WSL, editor and desktop settings, and the like from the working side are not included. Unifying tools through Nix, distributing `~/.claude`, and decrypting the mapping are tied to the machine and cannot be distributed from a team repository, so they are kept here rather than in sdlc-kit.
+This is a real example that extracts, from working dotfiles, only the layer that makes agents follow rules. Server, editor and desktop settings are not included.
 
-The repository is not meant to be cloned and applied to your own machines, so no setup steps are given. The device configurations assume the actual hardware and keys, and the encrypted contents of `secrets/` are not included. CI's `nix flake check` confirms that the published configuration still evaluates.
+It is not meant to be cloned and applied to your own machines, and no setup steps are given, because the machine configurations assume the actual hardware and keys, and the ciphertext in `secrets/` is not included. CI's `nix flake check` confirms that the published configuration evaluates.

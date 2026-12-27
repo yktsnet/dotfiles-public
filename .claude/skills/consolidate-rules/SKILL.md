@@ -16,7 +16,7 @@ No record of how far the last run got is kept. Read every target each time you a
 - Those `.claude/skills/*/SKILL.md` whose frontmatter `description` **contains Japanese**
 - `.claude/settings.json` and `.claude/hooks/` (`*.sh` and `README.md`; Layer 1)
 
-Layer 1 is included because it is the only layer that a guide prescribes while its substance lives in another file. The scaffold stage of `repo-ship` (`reference/scaffold.md`) prescribes the common deny items and attribution, and `hooks/README.md` prescribes how to write hooks, but whether they are met cannot be known without reading settings.json and `hooks/`.
+Layer 1 is included because it is the only layer that a guide prescribes while its substance lives in another file. `hooks/README.md` prescribes how to write hooks, but whether it is met cannot be known without reading settings.json and `hooks/`.
 
 **Only for Layer 1 is the substance right and the guide subordinate.** Additions and removals of deny entries are decided in operation, and it is the guide that has not caught up that is old. When they disagree, fix the guide to match the substance.
 
@@ -41,7 +41,7 @@ When a new divergence is approved to "stay as a difference", add it here in one 
 
    The parent **rereads the quoted locations to verify** the returned candidates. Drop candidates that cannot be verified. The subagent only reads; the parent does editing and approval
 2. Look for divergences from the following viewpoints
-   1. Contradictions inside the standard guides (e.g. standards differing between `guarantee-audit/SKILL.md` and `repo-ship/SKILL.md`)
+   1. Contradictions inside the standard guides (e.g. standards differing between `skill-dev/SKILL.md` and `hooks/README.md`)
    2. Divergence between CLAUDE.md and the standard guides (whether the CLAUDE.md side was left behind by a guide update)
    3. Divergence between a Skill's `description:` and its body
    4. Broken references: statements in prose that point to skills, functions, or headings that do not exist. Missing targets of Markdown relative links, and skills not linked from the list in `.claude/skills/README.md`, are detected and failed by `scripts/check-refs.py` in CI, so the inventory does not read for them

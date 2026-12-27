@@ -34,25 +34,25 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-non-nix-install.sh",
             "timeout": 10,
-            "statusMessage": "Nix 外インストールを検査中"
+            "statusMessage": "Checking for installs outside Nix"
           },
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/relay-target-repo-hooks.sh",
             "timeout": 30,
-            "statusMessage": "宛先のリポのフックと deny を検査中"
+            "statusMessage": "Checking the hooks and deny rules of the target repo"
           },
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/route-browser-to-crit.sh",
             "timeout": 10,
-            "statusMessage": "ブラウザ起動を crit live へ回すか検査中"
+            "statusMessage": "Checking the browser launch"
           },
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/no-branch-in-checkout.sh",
             "timeout": 10,
-            "statusMessage": "元のチェックアウトでのブランチ操作を検査中"
+            "statusMessage": "Checking branch operations in the original checkout"
           }
         ]
       },
@@ -63,7 +63,7 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-live-claude-config-edit.sh",
             "timeout": 10,
-            "statusMessage": "~/.claude 直接編集を検査中"
+            "statusMessage": "Checking for direct edits to ~/.claude"
           }
         ]
       },
@@ -74,7 +74,7 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-new-skill-md.sh",
             "timeout": 10,
-            "statusMessage": "新規SKILL.md作成を検査中"
+            "statusMessage": "Checking the new SKILL.md"
           }
         ]
       }
@@ -87,7 +87,7 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/static-check.sh",
             "timeout": 20,
-            "statusMessage": "編集したファイルを構文チェック中"
+            "statusMessage": "Checking the syntax of the edited file"
           }
         ]
       }
