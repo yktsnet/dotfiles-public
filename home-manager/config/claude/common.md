@@ -20,7 +20,7 @@ Do not write abstractions, options or future extensions that were not asked for.
 - Do not write the WHAT (what the code does). Do not explain what is obvious from reading it.
 - Write a comment only when the WHY is non-obvious (hidden constraints, workarounds, non-obvious assumptions).
 - Do not write dated history comments (diary-like chronological comments such as "as of 2026-01 ..."). Leave history to git log / commit messages.
-- Apply the same judgment to in-repo documents (CLAUDE.md, `context/`, etc.). Do not write history or circumstances; write only the current facts.
+- Apply the same judgment to in-repo documents (CLAUDE.md, `docs/`, etc.). Do not write history or circumstances; write only the current facts.
 
 ## Masking secrets
 
