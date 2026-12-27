@@ -16,7 +16,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      # main のルールセットを bypass できるのはデプロイキーだけなので、push は SSH の remote で行う
+      # Only the deploy key can bypass the main ruleset, so push over the SSH remote
       - name: Checkout repository
         uses: actions/checkout@v7
         with:

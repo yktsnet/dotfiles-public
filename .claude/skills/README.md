@@ -8,19 +8,13 @@
 
 | 領域 | skill | 持つもの |
 |---|---|---|
-| リポの型と公開 | [repo-ship](repo-ship/SKILL.md) | 足場 → README → 英語版 → Public 化 → About の5段と、共有のリポかどうかの判定 |
-| | [module-dev](module-dev/SKILL.md) | モジュール型リポの型・境界・デモ |
-| | [mermaid-diagram](mermaid-diagram/SKILL.md) | 図を描くかの判断・幅の制約・形と線種と絵文字 |
-| 知識の置き場 | [skill-dev](skill-dev/SKILL.md) | 置き場の基準・自動発火の絞り方・探索の分け方・subagent を足す段 |
+| 規則の置き場 | [skill-dev](skill-dev/SKILL.md) | 置き場の基準・自動発火の絞り方・探索の分け方・subagent を足す段 |
 | | [consolidate-rules](consolidate-rules/SKILL.md) | 規則同士の矛盾・陳腐化の棚卸し |
-| 保証 | [guarantee-audit](guarantee-audit/SKILL.md) | テスト方針（GDD）・保証台帳の敷設と棚卸し |
-| | [mvp-docs](mvp-docs/SKILL.md) | 立ち上げ期の PLAN.md / JUDGE.md |
-| 分業 | [local-issue](local-issue/SKILL.md) | フェーズ・担当分離・例外の3経路・Issue の設計 |
-| | [pr-workflow](pr-workflow/SKILL.md) | 実行者の実装からローカルコミットまで |
-| | [issue-verifier](../agents/issue-verifier.md) | 実行者のブランチを Issue だけで確かめる subagent |
-| | [screen-operator](../agents/screen-operator.md) | 画面を操作して確かめる subagent |
-| | [md-reviewer](../agents/md-reviewer.md) | 文書の組み立てを md-writing で点検する subagent |
-| 前提 | [nix-tool-install](nix-tool-install/SKILL.md)・[sops-secrets](sops-secrets/SKILL.md)・[jp-writing](jp-writing/SKILL.md)・[md-writing](md-writing/SKILL.md)・[memory-write](memory-write/SKILL.md) | Nix 経由の導入・機密の暗号化・日本語の文章規範・Markdown 文書の組み立ての規範・永続メモリの書き場と書式 |
+| 端末の前提 | [nix-tool-install](nix-tool-install/SKILL.md) | Nix 経由での道具の導入 |
+| | [sops-secrets](sops-secrets/SKILL.md) | 機密の暗号化と、端末の鍵の登録 |
+| 保証 | [guarantee-audit](guarantee-audit/SKILL.md) | テスト方針（GDD）・テストに保証を付ける手順と、一覧を書き出すスクリプト |
+
+作業の流れ（起票・実装・確認・PR）、文書の規範、PLAN.md / JUDGE.md の skill と subagent は [sdlc-kit](https://github.com/yktsnet/sdlc-kit) が持つ。
 
 ## 公開の基準
 

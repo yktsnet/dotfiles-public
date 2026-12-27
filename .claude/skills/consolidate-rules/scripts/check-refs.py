@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""決定的に確かめられる参照の食い違いを検出する。リポのルートで実行する。
+"""Detect reference mismatches that can be checked deterministically. Run at the repo root.
 
-- Markdown の相対リンク先の不在
-- settings.json のフック登録と .claude/hooks/*.sh の実体の食い違い
-- .claude/skills/ の skill が README.md の一覧から張られていない
-問題は1件1行で出力し、1件でもあれば終了コード1。
+- Missing targets of relative links in Markdown
+- Mismatches between hook registrations in settings.json and the files in .claude/hooks/*.sh
+- Skills in .claude/skills/ that are not linked from the README.md index
+Prints one problem per line and exits 1 if there is any.
 """
 import re
 import subprocess

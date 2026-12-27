@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# check-refs.py の判定を確かめる。最小のリポを一時に作り、壊した写しごとに終了コードと出力を見る。
+# Check check-refs.py. Create a minimal repo in a temp dir and check exit code and output for each broken copy.
 set -u
 script="$(cd "$(dirname "$0")/.." && pwd)/scripts/check-refs.py"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 fail=0
-# 基準のリポを作り直して cd する
+# Recreate the baseline repo and cd into it
 setup() {
   rm -rf "$tmp/r" && mkdir -p "$tmp/r" && cd "$tmp/r" || exit 1
   git init -q

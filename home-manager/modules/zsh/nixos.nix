@@ -1,13 +1,13 @@
 { lib, ... }:
-# x86 / NixOS（Mac 以外）向け zsh エントリポイント。
-# 共通ベース + Linux 固有の差分。home-manager モジュールとして import する。
+# zsh entry point for x86 / NixOS (non-Mac).
+# Common base + Linux-specific differences. Import as a home-manager module.
 {
   imports = [
     ./common.nix
   ];
 
   programs.zsh.initContent = lib.mkBefore ''
-    # ssh-agent を起動し、未ロードなら鍵を追加する
+    # Start ssh-agent and add the key if it is not loaded
     if [ -z "$SSH_AUTH_SOCK" ]; then
       eval "$(ssh-agent -s)" > /dev/null
     fi

@@ -8,7 +8,7 @@ model=$(get '.model.display_name')
 effort=$(get '.effort.level')
 dir=$(get '.workspace.current_dir')
 [ -z "$dir" ] && dir=$(get '.cwd')
-# サブディレクトリや worktree にいても、ディレクトリ名ではなく元のリポ名を出す
+# Even inside a subdirectory or worktree, show the original repo name rather than the directory name
 common=$(git -C "${dir:-.}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 if [ -n "$common" ]; then
   dir_name=$(basename "$(dirname "$common")")
@@ -60,12 +60,12 @@ fmt_tokens() {
   fi
 }
 
-# Claude Code が端末タイトルへ送る会話のタイトルを、tmux のペインタイトル経由で拾う
-# （並行するセッションの見分け用。先頭の状態記号は落とす）
+# Pick up the conversation title Claude Code sends to the terminal title via the tmux pane title
+# (to tell parallel sessions apart; the leading status symbol is dropped)
 title=""
 if [ -n "${TMUX_PANE:-}" ]; then
   title=$(tmux display -p -t "$TMUX_PANE" '#{pane_title}' 2>/dev/null)
-  # ✳（待機）と点字のスピナー（作業中）
+  # ✳ (idle) and the braille spinner (working)
   title=$(printf '%s' "$title" | perl -CS -pe 's/^[\x{2733}\x{2800}-\x{28FF}]\s*//')
   [ "$title" = "$(hostname -s 2>/dev/null)" ] && title=""
 fi
@@ -83,7 +83,8 @@ fi
 
 echo "$line"
 
-# tmux status-right 用: 5h/7d(アカウント単位)だけ色付きでキャッシュする
+# For tmux status-right: cache only 5h/7d (per account), with color
+
 if [ -n "$five_pct" ] || [ -n "$week_pct" ]; then
   cache_dir="$HOME/.cache/claude"
   mkdir -p "$cache_dir"

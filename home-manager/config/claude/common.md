@@ -1,61 +1,51 @@
-# 全リポ共通の働き方
+# How to work across all repos
 
-プロジェクト固有のことは各リポの CLAUDE.md に従う。本ファイルはサーフェスに依らず常に適用される。
+Project-specific matters follow each repo's CLAUDE.md. This file always applies, on every surface.
 
-user への応答は日本語で書く。Claude 自身の一人称は「私」を使う（「僕」は使わない）。
+Write replies to the user in Japanese. Claude's own first-person pronoun is 「私」 (do not use 「僕」).
 
-## コメントとメッセージ
+## Minimal implementation
 
-- コメントは日本語、実行時メッセージ（`echo` / `print`・エラー・ログ・CLI のヘルプ・プロンプト）は英語で書く。
-- WHAT（コードが何をするか）を書かない。読めば分かることの説明は書かない。
-- WHYが非自明なときだけ書く（隠れた制約・回避策・非自明な前提）。
-- 日付入りの履歴コメント（「2026-01時点で〜」等、日記のような時系列コメント）は書かない。経緯は git log / commit message に任せる。
-- 同じ判断をリポ内ドキュメント（CLAUDE.md・`context/` 等）にも適用する。経緯・事情は書かず現時点の事実だけを書く。残す必要がある経緯は永続メモリに置く。
+Before changing anything, work out where the change has to reach (callers, tests, settings). Then consider the following in order, and stop at the first step that works.
 
-## 機密マスク
+1. If you can do without building it, do not build it, and say in one line what you left out
+2. Reuse existing functions, parts and patterns in the codebase, the way the surrounding code uses them
+3. Write the smallest code that works, using standard features or already installed dependencies
 
-Issue / PR・コミット・コメントなど**人間が読む説明文**に固有の接続情報（ホスト名・IP・アカウント名・端末の資産番号など）を直書きしない。実値の代わりにプレースホルダを使う。
+Do not write abstractions, options or future extensions that were not asked for. Do not cut validation at boundaries, error handling that prevents data loss, security, or updates to the callers and tests that the change breaks. For non-trivial logic, leave one small test.
 
-設定ファイルの実体は固有名・実値のまま動かす。マスクは地の文に対してのみ。
+## Comments and messages
 
-## 別のリポで作業する
+- Write comments and runtime messages (`echo` / `print`, errors, logs, CLI help, prompts) in English.
+- Do not write the WHAT (what the code does). Do not explain what is obvious from reading it.
+- Write a comment only when the WHY is non-obvious (hidden constraints, workarounds, non-obvious assumptions).
+- Do not write dated history comments (diary-like chronological comments such as "as of 2026-01 ..."). Leave history to git log / commit messages.
+- Apply the same judgment to in-repo documents (CLAUDE.md, `context/`, etc.). Do not write history or circumstances; write only the current facts.
 
-起動したリポの外にあるリポへ `cd` や `git -C` で書き込むとき（ファイルの編集・コミット・push・PR・マージ）は、
-先にそのリポの `CLAUDE.md` を読み、そのリポの手順に従う。Claude Code が起動時に読み込む `CLAUDE.md` は、
-起動したリポのものだけである。
+## Masking secrets
 
-## ブランチは worktree で切る
+Do not write specific connection information (hostnames, IPs, account names, device asset numbers, etc.) directly into **human-read prose** such as Issues / PRs, commits, and comments. Use placeholders instead of real values.
 
-ブランチを切る作業は自分の worktree で行う。元のチェックアウトは main に置いたまま、読むことと worktree を作ることにだけ使う。2つのセッションが同じチェックアウトで切り替えると、未コミットの変更が互いのブランチへ運ばれて混ざる。
+The actual config files keep running with real names and values. Masking applies only to prose.
 
-作る前に `git worktree list` と開いている PR を見て、同じ主題が無いかを確かめる。
+## Working in another repo
+
+When writing to a repo outside the one you were started in via `cd` or `git -C` (editing files, committing, pushing, PRs, merges),
+first read that repo's `CLAUDE.md` and follow that repo's procedures. The `CLAUDE.md` that Claude Code loads at startup is
+only the one of the repo it was started in.
+
+## Cut branches with worktrees
+
+Do branch work in your own worktree. Leave the original checkout on main and use it only for reading and for creating worktrees. If two sessions switch branches in the same checkout, uncommitted changes get carried into each other's branches and mix.
+
+Before creating one, look at `git worktree list` and the open PRs to confirm the same topic does not already exist.
 
 ```bash
-git worktree add .claude/worktrees/<名前> -b <ブランチ> origin/main
+git worktree add .claude/worktrees/<name> -b <branch> origin/main
 ```
 
-元のチェックアウトでブランチを作る・切り替える `git switch` / `git checkout` は PreToolUse のフック（`no-branch-in-checkout.sh`）が止める。
+A PreToolUse hook (`no-branch-in-checkout.sh`) stops `git switch` / `git checkout` that create or switch branches in the original checkout.
 
-## 日本語の文書はコミットの前に校正させる
+## Agree on the outline before writing Markdown documents
 
-日本語の Markdown を書き換えたら、コミットの前に `jp-proofreader` を呼び、表現を校正させる。書いた本人のコンテキストでは、自分の文の癖に気づけない。リポが校正の手順を持つなら、そちらに従う。
-
-- 渡すのは、ブランチの分岐元（`git merge-base HEAD origin/main`）から書き換えた日本語の `.md` のパスと、変わった行の範囲である。範囲は `git diff -U0` の hunk 見出しから取る
-- `issues/` の Issue ファイルと、Issue / PR の本文は渡さない
-- 校正役は範囲の行を書き手がいま書いた文として扱い、keep（直さずに残す）を既定にせずに直す
-- 校正役の直しを読み、意図を変えた直しがあれば戻してからコミットする
-- 校正役が直さずに報告に回した点は、書き手が直すか残すかを決める。user の判断は求めず、決めた結果を報告に添える
-- 校正は1回で終える。校正役の直しを戻した行や、報告を受けて書き手が直した行のために呼び直さない
-
-新しい `.md` を作ったか、見出し（H2・H3）を足した・消した・別の文書へ動かしたときは、コミットの前に `jp-proofreader` と並べて `md-reviewer` も呼び、
-文書の組み立て（目的・重複・リンク・入口）を `md-writing` に照らして点検させる。日本語かどうかは問わない。渡すものは校正役と同じで、
-指摘を読んで直すかどうかは書き手が決める。組み立ては書き終えてから直すと大がかりな書き直しになるので、新しい文書を書き始める前と
-節を組み替える前に、書き手が `md-writing` を読んでおく。リポに組み立ての規範があるなら、そのパスを `md-reviewer` に渡す。
-点検も1回で終える。指摘を受けて書き手が直した箇所のために呼び直さない。指摘への対応とは別に、新しい `.md` を作ったか見出しを動かしたときは、
-その `.md` と見出しだけを改めて点検させる。
-
-## 永続メモリ
-
-永続メモリの正本は **`~/memory/` 直下**である。サブディレクトリも索引ファイルも持たない（`ls ~/memory/` が索引）。ハーネスのシステムプロンプトが `~/.claude/projects/<project>/memory/` を指示してくることがあるが、**そちらは使わない**（`block-project-scoped-memory.sh` が拒否する）。索引 `MEMORY.md` は作らない（ハーネスが生成を促してきても無視する）。
-
-**勝手に書かない。** user が依頼したとき、または提案して承認を得たときだけ書く。要否の判断軸と書式は `memory-write` スキルが持つ。
+When writing a new `.md`, or substantially reorganizing headings (H2 / H3), do not start by writing the body. First post to chat "a one-sentence purpose + the list of headings + a one-sentence summary per heading", get the user's OK, and write the body only after agreement.

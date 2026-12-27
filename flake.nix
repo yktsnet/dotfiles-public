@@ -32,16 +32,16 @@
   };
 
   outputs = { self, nixpkgs, ... }@inputs: {
-    # 全 nixosConfigurations に sops module と secret 自動登録層を一律で足す。
-    # devices/flake-edit.nix 側の modules 列挙は個別デバイスの構成に専念させ、
-    # 横断的な配線はここで extendModules によって1箇所にまとめる。
+    # Add the sops module and the automatic secret registration layer to every nixosConfigurations.
+    # The module lists in devices/flake-edit.nix stay focused on configuring each device, and
+    # cross-cutting wiring is gathered here in one place with extendModules.
     nixosConfigurations = builtins.mapAttrs
       (_: cfg: cfg.extendModules {
         modules = [
           inputs.sops-nix.nixosModules.sops
           ./devices/secrets.nix
-          # secrets-agents.nix（home-manager 側）が sops.secrets を使うための home-manager 用 module。
-          # system 側の module だけでは home-manager.users.*.sops オプションが存在しない。
+          # home-manager module so that secrets-agents.nix (home-manager side) can use sops.secrets.
+          # The system-side module alone does not provide the home-manager.users.*.sops option.
           { home-manager.sharedModules = [ inputs.sops-nix.homeManagerModules.sops ]; }
         ];
       })

@@ -3,7 +3,6 @@
 {
   imports = [
     ../common/home.nix
-    ../../home-manager/modules/ctx.nix
   ];
 
   home.packages = [

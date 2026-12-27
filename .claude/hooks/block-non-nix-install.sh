@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): Nix 外パッケージマネージャでのインストールを拒否する。
-# プレフィックス型 deny ルールと違い、パス付き実行（/tmp/venv/bin/pip 等）や
-# 複合コマンド内のインストールも捕捉する。quote 内の文言（commit message 等）は
-# 除去してから判定し、コマンド位置（行頭または ; | & ` $( の後）のみマッチさせる。
+# PreToolUse hook (Bash): deny installs through package managers outside Nix.
+# Unlike prefix-based deny rules, this also catches execution by path (/tmp/venv/bin/pip etc.)
+# and installs inside compound commands. Text inside quotes (commit messages etc.) is removed
+# before matching, and only command positions (line start, or after ; | & ` $( ) match.
 cmd=$(jq -r '.tool_input.command // ""')
 stripped=$(printf '%s' "$cmd" | sed "s/'[^']*'//g" | sed 's/"[^"]*"//g')
 
@@ -11,7 +11,7 @@ mgr='(pip3?[[:space:]]+install|pipx[[:space:]]+install|python3?[[:space:]]+-m[[:
 
 if printf '%s' "$stripped" | grep -Eq "$pre$mgr"; then
   cat <<'EOF'
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"このフリートは全デバイス Nix 管理。pip / brew / npm -g / cargo / gem での直接インストールは禁止（venv 内でも同様）。nix-tool-install スキルを読み、用途に応じて nix run / nix shell / home.nix / リポの shell.nix で導入すること。一時的な Python 依存は例: nix-shell -p \"python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])\" --run '...' を使う。"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Every device in this fleet is managed by Nix. Direct installs with pip / brew / npm -g / cargo / gem are not allowed, not even inside a venv. Read the nix-tool-install skill and use nix run / nix shell / home.nix / the repo's shell.nix as appropriate. For a temporary Python dependency, use for example: nix-shell -p \"python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])\" --run '...'"}}
 EOF
 fi
 exit 0

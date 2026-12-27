@@ -2,7 +2,7 @@
 
 let
   host = osConfig.networking.hostName;
-  # 対話的にClaude Codeセッションを渡り歩くホストにのみ導入する
+  # Installed only on hosts where you move between interactive Claude Code sessions
   hasClaudeSessionManager = builtins.elem host [ "macbook" "linux-desktop" ];
 
   claudeSessionManager = pkgs.tmuxPlugins.mkTmuxPlugin {
@@ -16,22 +16,22 @@ let
     };
     rtpFilePath = "claude_session_manager.tmux";
 
-    # `shell` はターンを終えてバックグラウンドの作業だけが残っている状態で、user の番である。
-    # プラグインは知らない状態として灰色の ? にするので、idle と同じ扱いの分岐を足す。
+    # `shell` is the state where the turn has ended and only background work remains; it is the user's turn.
+    # The plugin treats it as unknown and shows a grey ?, so add a branch handling it like idle.
     postInstall = ''
       substituteInPlace $target/scripts/agents.sh \
         --replace-fail 'else if ($3 == "busy")' 'else if ($3 == "shell")   { icon = "\033[32m●\033[0m idle+sh"; rank = 1 } else if ($3 == "busy")'
     '';
   };
 
-  # status-right 用エージェント表示。並行で数本走らせても幅を取らないよう、状態ごとの件数だけを出す。
-  # どのセッションが待っているかは M-u ピッカーで見る。
-  # 地は3つで揃え、状態は文字色だけで分ける。待ちは太字で目立たせる。
-  # 並びは waiting / idle / busy で、0件は出さない。
-  # 色相は M-u ピッカー（プラグインの agents.sh）に合わせ、Poimandres に置き換える。
-  # 対象も M-u に揃える。Remote Control のセッションは pane を持たないので agents.sh に
-  # 落とされ、ここで数えても飛べない件数が残るだけになる。status の有無で判別できる。
-  # `shell`（ターンを終え、バックグラウンドのシェルだけが残っている）は idle に数える。
+  # Agent display for status-right. Only counts per state, so it stays narrow even with several running in parallel.
+  # Which session is waiting is seen in the M-u picker.
+  # The three share one background and states differ only by text color. Waiting is bold to stand out.
+  # Order is waiting / idle / busy, and zero counts are omitted.
+  # Hues follow the M-u picker (the plugin's agents.sh), replaced with Poimandres.
+  # The set of sessions also follows M-u. Remote Control sessions have no pane, so agents.sh drops
+  # them; counting them here would only leave a count you cannot jump to. They are told apart by the presence of status.
+  # `shell` (turn ended, only a background shell remains) counts as idle.
   agentStatus = pkgs.writeShellScript "tmux-agent-status.sh" ''
     set -uo pipefail
     agents="$(claude agents --json 2>/dev/null)" || exit 0
@@ -56,7 +56,7 @@ in
     ];
 
     extraConfig = ''
-      # popup が起動した隠しセッションのexit時、デフォルト(on)だとデタッチしtmux終了に見えるためoffにして直前セッションへ自動復帰させる。
+      # When a hidden session started by a popup exits, the default (on) detaches and looks like tmux quit, so turn it off to return to the previous session automatically.
       set -g detach-on-destroy off
 
       set -g status-right "#(${agentStatus})#(cat ~/.cache/claude/tmux-status.txt 2>/dev/null) "
@@ -64,8 +64,8 @@ in
       set -g status-interval 15
     '' + lib.optionalString hasClaudeSessionManager ''
 
-      # Claude Codeセッション管理: 起動は c()（今いるペイン）に一本化し、M-uは走っている
-      # Claudeの一覧・移動を担う。popupで起動していないペインもloose行として拾われる。
+      # Claude Code session management: launching is unified on c() (the current pane), and M-u handles
+      # listing and jumping between running Claudes. Panes not started from a popup are also picked up as loose rows.
       bind-key -n M-u run-shell "PATH=\"${lib.makeBinPath [ pkgs.tmux pkgs.fzf pkgs.jq pkgs.coreutils ]}:\$PATH\" ${claudeSessionManager}/share/tmux-plugins/claude-session-manager/scripts/list.sh '#{q:client_name}'"
     '';
   };

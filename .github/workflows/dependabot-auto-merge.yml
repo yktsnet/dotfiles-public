@@ -16,7 +16,7 @@ jobs:
         uses: dependabot/fetch-metadata@v3
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
-      # major は自動マージしない（人間が changelog を見て判断する）
+      # Do not auto-merge major updates (a human reads the changelog and decides)
       - name: Enable auto-merge for minor/patch
         if: steps.meta.outputs.update-type != 'version-update:semver-major'
         run: gh pr merge --auto --merge "$PR_URL"
