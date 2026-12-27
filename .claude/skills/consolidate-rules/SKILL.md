@@ -31,7 +31,7 @@ These are policies the user has approved. Do not report divergences that fall un
 - **Removing duplication** — when the same rule is in several files, delete one side and keep a single source of truth (do not keep both linked by reference). By default, keep the CLAUDE.md layer, which is read automatically every time, and cut the guide or skill side, which has a trigger for being read
 - **`disable-model-invocation` on self-authored skills** — a skill that disappears from the list is designed on the assumption that it is called by name from another skill, a hook, or a shell function; it is not a deficiency. The criterion is not "does it need to fire automatically" but **does it have a way to be called**; those without one stay auto-firing
 
-- **English versions (`README.en.md`, `*.en.md`)** — subordinate to the Japanese versions, not the substance of rules. Not subject to inventory
+- **English halves of a language pair (`README.md` next to `README.ja.md`, `*.md` next to `*.ja.md`)** — translated from the Japanese versions, not the substance of rules. Not subject to inventory
 
 When a new divergence is approved to "stay as a difference", add it here in one line.
 
