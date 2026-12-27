@@ -1,15 +1,15 @@
 { config, lib, ... }:
 let
   # secrets/agents/*.age is the masking dictionary (real value <-> placeholder) used for prose in Issues and PRs.
-  # The masking rule in the global CLAUDE.md fixes the lookup location to secrets-agents/ inside the repo,
-  # so decrypt there in plaintext instead of /run/secrets. The destination is in .gitignore and never enters git.
+  # The masking rule in the global CLAUDE.md expects it in secrets-agents/ inside the repo,
+  # so decrypt it there in plaintext rather than to /run/secrets. The directory is in .gitignore and never enters git.
   #
-  # It used to be gitignored plaintext, so the dictionary existed on only one machine, and writing an Issue/PR
-  # on another device meant writing without knowing what to hide. This is solved by putting the ciphertext
-  # on the git path and having each machine decrypt it with its own age key.
+  # It used to be gitignored plaintext, so the dictionary existed on only one machine, and on another device
+  # you wrote Issues/PRs without knowing what to hide. Now the ciphertext travels through git, and each
+  # machine decrypts it with its own age key.
   #
   # devices/secrets.nix (system side) excludes the agents category (to avoid double decryption).
-  # This module applies via home-manager on the GUI devices that import it, such as macbook and linux-desktop.
+  # home-manager applies this module on the GUI devices that import it, such as macbook and linux-desktop.
   secretsDir = ../../secrets/agents;
   ageFiles =
     if builtins.pathExists secretsDir then

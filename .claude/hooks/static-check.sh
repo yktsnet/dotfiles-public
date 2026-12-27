@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # PostToolUse hook (Edit|Write|NotebookEdit): right after an edit, check that file's syntax and the conventions a machine can check.
 #
-# Each repo's CLAUDE.md lists py_compile / nix-instantiate --parse as "means of static checking",
-# but running them is left to the model's discretion, and nobody notices when it forgets. If a session
-# ends holding a broken .nix, CI (nix-eval) or the user's rebuild is the next to notice.
-# Move that round trip up to right after the edit, and also enforce here the CLAUDE.md rules a machine can judge without false positives.
+# Each repo's CLAUDE.md lists py_compile / nix-instantiate --parse for static checking, but leaves running
+# them to the model, and nobody notices when it forgets. If a session ends with a broken .nix, nobody finds
+# out until CI (nix-eval) runs or the user rebuilds.
+# This hook catches that right after the edit, and also enforces the CLAUDE.md rules a machine can check without false positives.
 #
 # exit 2 only when a check fails (stderr goes back to the model). Silent on success.
 input=$(cat)
@@ -52,8 +52,8 @@ case "$file_path" in
       || fail "nix-instantiate --parse failed ($file_path)" "$out"
     ;;
   *.sh)
-    # Valid syntax differs between zsh and bash. Without a shebang, assume zsh only under
-    # home-manager/modules/zsh, and do not check what cannot be determined (a false positive would prompt a bogus fix)
+    # zsh and bash accept different syntax. Without a shebang, assume zsh only under home-manager/modules/zsh,
+    # and skip files whose shell cannot be determined (a false positive would prompt a bogus fix)
     shebang=$(head -n 1 "$file_path")
     case "$shebang:$file_path" in
       *zsh*:*) shell=zsh ;;

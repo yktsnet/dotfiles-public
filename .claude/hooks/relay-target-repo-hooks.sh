@@ -3,7 +3,8 @@
 #
 # Claude Code reads only the .claude/settings.json of the launched repo, so writing to another repo
 # via cd or git -C runs neither that repo's hooks (guards on push, merge, secrets etc.) nor its deny.
-# Cross-repo work happens routinely, so call the target repo's own mechanisms from here. Copying rules one by one into the global config would not cover rules a repo adds.
+# Cross-repo work is common, so this hook calls the target repo's own guards. If rules were copied into the
+# global config one by one, rules that a repo adds would not apply across repos.
 #
 # Finding the target: `cd <dir>` / `git -C <dir>` / `-R|--repo <owner>/<repo>` / `repos/<owner>/<repo>` /
 # `github.com/<owner>/<repo>`. owner/repo resolves to the clone among ~/github-*/<repo> whose origin points at it.

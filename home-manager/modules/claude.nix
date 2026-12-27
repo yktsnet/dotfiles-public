@@ -1,6 +1,6 @@
 { lib, config, ... }:
 let
-  # The copy source is held as a store path. With a raw path string such as
+  # The copy source is a store path. With a raw path string such as
   # `"${config.home.homeDirectory}/dotfiles"`, the activation script string does not change even
   # when the deployed content does. The home-manager generation stays the same, nixos-rebuild switch
   # does not restart unchanged units, so home-manager-<user>.service does not run and changes never reach ~/.claude.
@@ -33,8 +33,8 @@ in
     dst="$HOME/.claude"
     rm -rf "$dst/settings.json" "$dst/CLAUDE.md" "$dst/skills" "$dst/hooks" "$dst/agents"
     install -Dm644 "${claudeSrc}/settings.json" "$dst/settings.json"
-    # The source is kept outside .claude/ because when working on this repo itself the same
-    # content would be read twice, as global instructions and as project instructions
+    # The source is kept outside .claude/, or work on this repo itself would read
+    # the same content twice, as global and as project instructions
     cat ${guidePaths} > "$dst/CLAUDE.md"
     chmod 644 "$dst/CLAUDE.md"
     cp -rL "${claudeSrc}/skills" "$dst/skills"

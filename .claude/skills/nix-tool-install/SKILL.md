@@ -6,46 +6,46 @@ disable-model-invocation: true
 
 # nix-tool-install
 
-All devices in the fleet are under Nix management. Always introduce tools via Nix, and **do not install into the system with Homebrew, npm -g, pip install --user, cargo install, etc.** (reaching for brew before `nix search` is the typical mistake).
+Every device in the fleet is managed by Nix. Always add tools through Nix; **do not install into the system with Homebrew, npm -g, pip install --user, cargo install, etc.** (reaching for brew before `nix search` is the typical mistake).
 
-This prohibition is mechanically blocked by `.claude/hooks/block-non-nix-install.sh` at PreToolUse, and the rejection message leads to this skill.
+`.claude/hooks/block-non-nix-install.sh` enforces this ban at PreToolUse, and its rejection message points to this skill.
 
 ## Procedure
 
-### 1. Judge the lifetime of the use
+### 1. Decide how long you need it
 
-| Use | Install destination |
+| Use | Where to install |
 |---|---|
-| Just once, right now (no prospect of further use) | `nix run nixpkgs#<pkg> -- <args>` or `nix shell nixpkgs#<pkg>` (no config change) |
+| One-off, right here and now (no expected later use) | `nix run nixpkgs#<pkg> -- <args>` or `nix shell nixpkgs#<pkg>` (no configuration change) |
 | **Development tool used repeatedly (this is the default)** | `home.packages` in `devices/<device>/home.nix` |
-| Routinely used on all GUI devices | `home.packages` in `devices/common/home.nix` |
+| Used routinely on all GUI devices | `home.packages` in `devices/common/home.nix` |
 | Repo-specific runtime dependency (also needed by others who clone it) | That repo's `shell.nix` (or a flake devShell) |
 
 Check the target device with `hostname -s`.
 
-If unsure, home.nix. `nix run` / `nix shell` are disposable, and temporarily launching the same tool again and again is inefficient (eval runs every time). shell.nix is not "a place for your own tools"; use it only for the repo's reproducibility (what others need to clone and run it).
+When in doubt, use home.nix. `nix run` / `nix shell` are throwaway, and launching the same tool temporarily over and over is inefficient (eval runs every time). shell.nix is not "your own tool shed"; use it only for the repo's reproducibility (what others need after cloning to run it).
 
-### 2. Confirm the package name
+### 2. Check the package name
 
 ```bash
 nix search nixpkgs <tool> 2>/dev/null | head
 ```
 
-If it is not in nixpkgs, report that to the user and ask for instructions (do not add flake inputs or overlays on your own here).
-Once it is decided to write a derivation and add it, use [reference/nix-packaging.md](reference/nix-packaging.md) for how to write it per language and how to wire it.
+If it is not in nixpkgs, tell the user and ask how to proceed (do not add flake inputs or overlays on your own here).
+Once you decide to add it with a derivation, see [reference/nix-packaging.md](reference/nix-packaging.md) for how to write it per language and how to wire it in.
 
 ### 3. Apply
 
-- **Temporary use**: `nix run` / `nix shell` can be used as is. No apply work
+- **Temporary use**: `nix run` / `nix shell` work as is. No apply step
 - **shell.nix**: after editing, re-entering `nix-shell` applies it
-- **home.nix**: go as far as editing, and ask the user to rebuild
+- **home.nix**: make the edit and ask the user to rebuild
   - macOS: `sudo darwin-rebuild switch --flake ~/dotfiles#<host>`
   - NixOS: `sudo nixos-rebuild switch --flake ~/dotfiles#<host>`
-  - rebuild requires sudo, so the Agent does not run it. Present what was edited and the command above, and stop
+  - Rebuild needs sudo, so the Agent does not run it. Show the edit and the command above, and stop
 
 ## When a temporary dependency is needed
 
-When a Python package or the like is needed only for verification, bring it in with a disposable environment.
+If you need a Python package or the like only for verification, pull it into a throwaway environment.
 
 ```bash
 nix-shell -p "python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])" --run '...'
@@ -53,5 +53,5 @@ nix-shell -p "python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])" --run '...'
 
 ## Cautions
 
-- dotfiles changes are to be committed. After editing, tell the user along with the rebuild request
-- What is under `~/.claude/` (settings.json / CLAUDE.md / skills / hooks) is also copied by `home-manager/modules/claude.nix` from this repo's `.claude/`. Make permanent changes in this area on the repo side (`.claude/hooks/block-live-claude-config-edit.sh` blocks direct edits)
+- Changes to dotfiles need to be committed. After editing, tell the user when you ask for the rebuild
+- `home-manager/modules/claude.nix` also copies what is under `~/.claude/` (settings.json / CLAUDE.md / skills / hooks) from this repo's `.claude/`. For permanent changes there, edit the repo side (`.claude/hooks/block-live-claude-config-edit.sh` blocks direct edits)

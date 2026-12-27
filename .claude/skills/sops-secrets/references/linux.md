@@ -1,11 +1,11 @@
-# SOPS, secrets, and device addition operations manual (Linux)
+# Operations manual: SOPS, secrets, and adding devices (Linux)
 
-## Design premises
+## Design assumptions
 
 - Every file under `secrets/` is encrypted with `sops` before being committed
-- The `inject` command handles encryption and placement in one go
+- The `inject` command encrypts and places files in one go
 - `devices/secrets.nix` scans the directory automatically and registers all secrets
-- format is decided per category (new categories are judged automatically by extension)
+- The format is decided per category (new categories are judged automatically by extension)
 
 ---
 
@@ -37,9 +37,9 @@ cd ~/dotfiles && git add -A && git commit -m "..."
 
 ### When adding a new category
 
-No change to `devices/secrets.nix` is needed. Just putting it into the new category with `inject` registers it automatically.
+No change to `devices/secrets.nix` is needed. Adding a file to a new category with `inject` registers it automatically.
 
-However, confirm that the new category is not included in `legacyBinaryCategories`:
+But confirm that the new category is not listed in `legacyBinaryCategories`:
 
 ```bash
 grep "legacyBinaryCategories" ~/dotfiles/devices/secrets.nix
@@ -60,18 +60,18 @@ sops --decrypt --output-type binary secrets/<category>/<file-name>.age
 
 ## 3. Adding a new device
 
-### Premise: know the failure pattern
+### First, know the failure pattern
 
-When adding a new device, the cause of the build passing but user environment initialization breaking after boot is a **SOPS deadlock**.
+When you add a new device and the build passes but user environment initialization breaks after boot, the cause is a **SOPS deadlock**.
 
 ```
 New device's public key → not registered in .sops.yaml
 → secrets cannot be decrypted
 → Home Manager modules referencing secrets fail
-→ GUI/shell settings break and you are dumped to TTY
+→ GUI/shell settings break and you are dropped to a TTY
 ```
 
-To avoid this, keep the order **key registration → re-encryption of existing secrets → build**.
+To avoid this, keep the order **register key → re-encrypt existing secrets → build**.
 
 ### Steps
 
@@ -102,9 +102,9 @@ sudo mount -t btrfs -o subvol=/nix,compress=zstd,noatime /dev/disk/by-partlabel/
 sudo mount /dev/disk/by-partlabel/disk-main-ESP /mnt/boot
 ```
 
-#### C. Burn in the SOPS key first (important)
+#### C. Write the SOPS key first (important)
 
-If this is not done before installing the OS, the user environment breaks.
+If you skip this before installing the OS, the user environment breaks.
 
 ```bash
 sudo mkdir -p /mnt/var/lib/sops-nix
@@ -114,7 +114,7 @@ nix-shell -p ssh-to-age --run \
 sudo chmod 600 /mnt/var/lib/sops-nix/key.txt
 ```
 
-#### D. Install by remote build from the admin Linux machine
+#### D. Install with a remote build from the admin Linux machine
 
 ```bash
 # run from the admin Linux machine (linux-desktop, etc.)
@@ -149,7 +149,7 @@ creation_rules:
 
 #### F. Re-encrypt all existing secrets (important)
 
-Updating `.sops.yaml` alone does not include the new device's key in existing files. Always re-encrypt:
+Updating `.sops.yaml` alone does not add the new device's key to existing files. Always re-encrypt:
 
 ```bash
 cd ~/dotfiles

@@ -60,7 +60,7 @@ fmt_tokens() {
   fi
 }
 
-# Pick up the conversation title Claude Code sends to the terminal title via the tmux pane title
+# Read the conversation title that Claude Code sends to the terminal title, via the tmux pane title
 # (to tell parallel sessions apart; the leading status symbol is dropped)
 title=""
 if [ -n "${TMUX_PANE:-}" ]; then

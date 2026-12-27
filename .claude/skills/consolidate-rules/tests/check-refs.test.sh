@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check check-refs.py. Create a minimal repo in a temp dir and check exit code and output for each broken copy.
+# Test check-refs.py. Build a minimal repo in a temp dir and check the exit code and output for each broken copy.
 set -u
 script="$(cd "$(dirname "$0")/.." && pwd)/scripts/check-refs.py"
 tmp=$(mktemp -d)

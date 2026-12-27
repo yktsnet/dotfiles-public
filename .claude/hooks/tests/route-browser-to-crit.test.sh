@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Give Bash commands to route-browser-to-crit.sh and check deny / advise / silent.
+# Feed Bash commands to route-browser-to-crit.sh and check the deny / advise / silent verdict.
 #
 #   bash .claude/hooks/tests/route-browser-to-crit.test.sh
 HOOK="${1:-$(dirname "$0")/../route-browser-to-crit.sh}"

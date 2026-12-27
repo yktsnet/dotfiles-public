@@ -2,13 +2,13 @@
 let
   secretsRoot = ../secrets;
   catDirs = lib.filterAttrs (name: type: type == "directory") (builtins.readDir secretsRoot);
-  # agents (the masking dictionary) has to be decrypted on the home-manager side to a different
-  # place than /run/secrets, so a home-manager module declares it separately.
-  # Picking it up here would also decrypt the same secret on the system side, a double decryption, so exclude it.
-  # Its actual use is Issue 15 (distributing the masking dictionary).
+  # agents (the masking dictionary) must be decrypted by home-manager to somewhere other than
+  # /run/secrets, so a home-manager module declares it separately.
+  # Picking it up here too would decrypt the same secret twice, so exclude it.
+  # Issue 15 (distributing the masking dictionary) is what uses it.
   hmManagedCategories = [ "agents" ];
   categories = lib.subtractLists hmManagedCategories (builtins.attrNames catDirs);
-  # List here the categories that should be fixed to binary instead of auto-detected by extension.
+  # Categories listed here are always binary instead of auto-detected by extension.
   legacyBinaryCategories = [ ];
   detectFormat = cat: filename:
     if builtins.elem cat legacyBinaryCategories then "binary"

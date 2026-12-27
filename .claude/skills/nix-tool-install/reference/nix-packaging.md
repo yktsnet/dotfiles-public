@@ -1,18 +1,18 @@
-# Installing a tool not in nixpkgs under Nix management
+# Installing a tool that isn't in nixpkgs, with Nix
 
-"I suddenly want to add a handy tool. But running `npx` / `pip install` directly is inconsistent when everything else is Nix-managed" — the standard approach for that.
-Principle: **use nixpkgs if it has it. If not, write a derivation and add it to `home.packages`.** Avoid routine bare `npx` and global npm/pip (reproducibility breaks).
+The standard approach for "I want a handy tool right now, but running `npx` / `pip install` directly is inconsistent when everything else is Nix-managed."
+Principle: **if nixpkgs has it, use that. If not, write a derivation and add it to `home.packages`.** Don't use bare `npx` routinely or install global npm/pip packages (it breaks reproducibility).
 
 First, check availability:
 
 ```sh
-nix eval nixpkgs#<pkg> --raw 2>&1 | head   # if present, adopt immediately
-npm view <pkg> version bin                  # check whether it is npm-made and the bin name
+nix eval nixpkgs#<pkg> --raw 2>&1 | head   # if present, use it
+npm view <pkg> version bin                  # check whether it is an npm package, and its bin name
 ```
 
 ---
 
-## Python tools — `buildPythonApplication`
+## Python tools: `buildPythonApplication`
 
 `fetchFromGitHub` + pinned hash + `buildPythonApplication`.
 
@@ -23,7 +23,7 @@ pkgs.python3Packages.buildPythonApplication rec {
   pyproject = true;
   src = pkgs.fetchFromGitHub {
     owner = "..."; repo = "..."; rev = "vx.y.z";
-    hash = "sha256-...";   # first time use lib.fakeHash → fill in the real value shown in the error
+    hash = "sha256-...";   # at first use lib.fakeHash, then fill in the real value from the error
   };
   build-system = with pkgs.python3Packages; [ hatchling ];
   dependencies = with pkgs.python3Packages; [ httpx click ];
@@ -33,9 +33,9 @@ pkgs.python3Packages.buildPythonApplication rec {
 
 If external assets such as a browser are needed at runtime, wrap with `symlinkJoin` + `makeWrapper`.
 
-## Rust tools — `buildRustPackage`
+## Rust tools: `buildRustPackage`
 
-A build script that goes to the network during the build (such as `ort-sys` fetching the ONNX Runtime prebuilt) fails name resolution in the NixOS sandbox. It passes on macOS because Nix has the sandbox off there by default. If an environment variable stops the download, point it at the library in nixpkgs. When the workspace has several crates, build only the binary you need with `cargoBuildFlags = [ "-p" "<crate>" ]`.
+A build script that accesses the network during the build (such as `ort-sys` fetching the prebuilt ONNX Runtime) fails at name resolution in the NixOS sandbox. It passes on macOS because Nix turns the sandbox off there by default. If an environment variable disables the download, set it and point to the library in nixpkgs. When the workspace has several crates, build only the binary you need with `cargoBuildFlags = [ "-p" "<crate>" ]`.
 
 ```nix
 pkgs.rustPlatform.buildRustPackage rec {
@@ -45,16 +45,16 @@ pkgs.rustPlatform.buildRustPackage rec {
     owner = "..."; repo = "..."; rev = "vx.y.z";
     hash = "sha256-...";
   };
-  cargoHash = "sha256-...";   # first time use lib.fakeHash → fill in the real value shown in the error
+  cargoHash = "sha256-...";   # at first use lib.fakeHash, then fill in the real value from the error
   doCheck = false;
 }
 ```
 
 ---
 
-## npm / node tools — `buildNpmPackage`
+## npm / node tools: `buildNpmPackage`
 
-The node version of the Python one. Needs `package-lock.json`.
+The Node counterpart of the Python approach. Needs `package-lock.json`.
 
 ```nix
 pkgs.buildNpmPackage rec {
@@ -64,18 +64,18 @@ pkgs.buildNpmPackage rec {
     owner = "..."; repo = "..."; rev = "vx.y.z";
     hash = "sha256-...";
   };
-  npmDepsHash = "sha256-...";   # FOD. first time lib.fakeHash → fill in the real value from the build error
+  npmDepsHash = "sha256-...";   # FOD. Use lib.fakeHash at first, then fill in the real value from the build error
   dontNpmBuild = false;         # whether a build is needed depends on the package
 }
 ```
 
-`npmDepsHash` is a fixed output computed from `package-lock.json` in src. A tag without a lock file will not pass → go to the fallback below.
+`npmDepsHash` is a fixed output computed from `package-lock.json` in src. A tag without a lock file fails; use the fallback below.
 
 ---
 
-## Fallback — wrap npx with `writeShellScriptBin`
+## Fallback: wrap npx with `writeShellScriptBin`
 
-When there is no lockfile or turning it into a derivation is too heavy. Purity drops, but version-pinned Nix management is kept.
+Use this when there is no lockfile or writing a derivation is too much work. It is less pure, but the version stays pinned and managed by Nix.
 
 ```nix
 pkgs.writeShellScriptBin "<name>" ''
@@ -91,14 +91,14 @@ pkgs.writeShellScriptBin "<name>" ''
 - Import it into the devices that need it. There are two routes:
   - Common to Linux: `imports` in `devices/common/home.nix`.
   - Per device: `imports` in `devices/<host>/home.nix`, or written directly in `home.packages`.
-- Decide which hosts use it before wiring (do not scatter it to all hosts).
+- Decide which hosts use it before wiring (don't add it to every host).
 
 ## Following updates
 
-This technique (writing `fetchFromGitHub` directly in the derivation) is outside dependabot's `nix` ecosystem. dependabot only looks at `flake.lock` (flake inputs); a version/rev/hash pinned by hand outside flake is not updated automatically, and following it needs manual work.
-When candidates increase, there is also the option of cutting them out into flake inputs (`flake = false;`), but dependency hashes such as `cargoHash`/`npmDepsHash` do not move with it, so it is only partial automation. For a single item, manual work is enough.
+Dependabot's `nix` ecosystem does not cover this technique (writing `fetchFromGitHub` directly in the derivation). Dependabot only looks at `flake.lock` (flake inputs), so a version/rev/hash pinned by hand outside the flake is not updated automatically; you update it yourself.
+If there get to be more of these, you could move them into flake inputs (`flake = false;`), but dependency hashes such as `cargoHash`/`npmDepsHash` do not update with them, so that automates only part of it. For a single one, updating by hand is enough.
 
 ## Static checks
 
-`nix-instantiate --parse <file>` (syntax). Leave confirmation by actual build (`home-manager build` / `nix flake check`) to the user.
-Resolving hashes needs a real build, so state the first-time `lib.fakeHash` refill in the verification steps and hand it over.
+`nix-instantiate --parse <file>` (syntax). Leave the actual build check (`home-manager build` / `nix flake check`) to the user.
+Resolving hashes needs a real build, so hand it over with the first-time `lib.fakeHash` replacement written into the verification steps.

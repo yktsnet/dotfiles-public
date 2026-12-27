@@ -16,7 +16,7 @@ case "$tool_name" in
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
     target="(~|\\\$HOME|${home})/\\.claude/${guarded}"
     printf '%s' "$cmd" | grep -Eq "$target" || exit 0
-    # Discarding redirects to /dev/null are not writes. Drop them before matching, because
+    # Redirects that discard output to /dev/null are not writes. Drop them before matching, because
     # the 2>/dev/null on read-only commands would otherwise trigger a false positive.
     cmd=$(printf '%s' "$cmd" | sed -E 's#[0-9]*>>?[[:space:]]*/dev/null##g')
     # A heredoc body is data (documents, commit messages), not commands, so exclude it
@@ -69,5 +69,5 @@ case "$tool_name" in
 esac
 
 cat <<EOF
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"settings.json, CLAUDE.md, hooks/, skills/ and agents/ under the deployed ~/.claude are managed by Nix: home-manager (home-manager/modules/claude.nix) replaces them with rm -rf and a copy. Do not change them directly, with Edit/Write or through the shell; the next home-manager switch / rebuild discards it. Edit ${dotfiles_path} instead and leave the deployment to the user. Reading is not restricted."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"settings.json, CLAUDE.md, hooks/, skills/ and agents/ under the deployed ~/.claude are managed by Nix: home-manager (home-manager/modules/claude.nix) replaces them with rm -rf and a copy. Do not change them directly, with Edit/Write or through the shell; the next home-manager switch / rebuild discards the change. Edit ${dotfiles_path} instead and leave the deployment to the user. Reading is not restricted."}}
 EOF

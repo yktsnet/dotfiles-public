@@ -99,8 +99,8 @@ case "$file_path" in
 esac
 
 # home-manager overwrites ~/.claude/skills/ from ~/dotfiles/.claude/skills/ on every rebuild;
-# it is not the source (what is written directly there disappears on the next rebuild).
-# Forbid creating new files here and have them created on the source side.
+# it is not the source (anything written directly there disappears on the next rebuild).
+# Deny creating new files here, so that they are created on the source side.
 case "$file_path" in
   "$HOME"/.claude/skills/*)
     deny "$(cat <<'EOF'

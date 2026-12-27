@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# block-new-skill-md.sh : feed Bash commands and Write payloads and check the deny / silent verdict.
+# Feed Bash commands and Write payloads to block-new-skill-md.sh and check the deny / silent verdict.
 #
 #   bash .claude/hooks/tests/block-new-skill-md.test.sh
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/block-new-skill-md.sh"

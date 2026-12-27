@@ -32,9 +32,9 @@
   };
 
   outputs = { self, nixpkgs, ... }@inputs: {
-    # Add the sops module and the automatic secret registration layer to every nixosConfigurations.
+    # Add the sops module and the automatic secret registration layer to every entry in nixosConfigurations.
     # The module lists in devices/flake-edit.nix stay focused on configuring each device, and
-    # cross-cutting wiring is gathered here in one place with extendModules.
+    # extendModules keeps the cross-cutting wiring here in one place.
     nixosConfigurations = builtins.mapAttrs
       (_: cfg: cfg.extendModules {
         modules = [

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Feed payloads to block-live-claude-config-edit.sh and check deny/allow.
-# Nothing is actually written. When the check fired on "a deployed path appears somewhere",
-# it mistook the `>` of a `<timestamp>` in the body for a redirect and denied even edits on
-# the source side. Pin that class of false positive and the corresponding misses.
+# Feed payloads to block-live-claude-config-edit.sh and check the deny / allow verdict.
+# Nothing is actually written. If the verdict fires just because a deployed path appears
+# somewhere, the `>` of a `<timestamp>` in a body is read as a redirect and even edits to the
+# source side are denied. These cases pin down that class of false positives, and the matching misses.
 #
 #   bash .claude/hooks/tests/block-live-claude-config-edit.test.sh
 HOOK="${1:-$(dirname "$0")/../block-live-claude-config-edit.sh}"
@@ -43,14 +43,14 @@ EOF"
 run deny "rewrite a hook with sed -i"             "sed -i 's/a/b/' $L/hooks/foo.sh"
 run deny "perl -pi -e"                           "perl -pi -e 's/a/b/' $L/CLAUDE.md"
 run deny "cp into skills"                   "cp /tmp/SKILL.md $L/skills/bar/SKILL.md"
-run deny "place with install"                        "install -Dm644 /tmp/x $L/hooks/x.sh"
+run deny "copy with install"                        "install -Dm644 /tmp/x $L/hooks/x.sh"
 run deny "replace with ln -sf"                     "ln -sf /tmp/x $L/skills/foo"
 run deny "tee after a pipe"                        "cat /tmp/a | tee $L/settings.json"
-run deny "mkdir a directory in skills"    "mkdir -p $L/skills/newskill"
+run deny "make a directory in skills with mkdir"    "mkdir -p $L/skills/newskill"
 run deny "redirect into agents/"                "echo x > $L/agents/new.md"
 run deny "rm -rf in skills"               "rm -rf $L/skills/bar"
 run deny "rm -rf after && (no trailing slash)" "cd /tmp && rm -rf $L/hooks"
-run deny "delete via heredoc fed to a shell"  "bash <<'EOF'
+run deny "delete via a heredoc fed to a shell"  "bash <<'EOF'
 rm -rf $L/hooks
 EOF"
 

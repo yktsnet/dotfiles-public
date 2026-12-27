@@ -9,20 +9,20 @@ Before starting to write SKILL.md, decide whether it should be a skill and where
 
 ## 1. Whether to make it a skill
 
-Where knowledge goes is decided by what triggers loading it.
+Decide where knowledge goes by what triggers loading it.
 
 | Trigger | Place |
 |---|---|
-| A short rule in effect every time | One line in CLAUDE.md |
-| A procedure or norm whose condition you can state as "when doing ..." | skill (the description becomes the declaration of the activation condition) |
+| A short rule that applies every time | One line in CLAUDE.md |
+| A procedure or norm whose condition you can state as "when doing ..." | skill (the description declares the activation condition) |
 | Judgment criteria and guides | Held by the skill that uses them. The body of `SKILL.md` if only one skill reads them; `reference/` if several skills read them or they are long. Do not cut them out into an independent MD |
-| A shared dictionary pointed to from rules | Put in an independent directory and reference by absolute path from CLAUDE.md / skills (e.g. `secrets-agents/`) |
+| A shared dictionary that rules point to | Put in its own directory and reference by absolute path from CLAUDE.md / skills (e.g. `secrets-agents/`) |
 | Non-obvious assumptions, constraints, pitfalls of code | A comment right above that code |
-| Human drafts and unorganized thoughts | Outside the harness. Do not have AI read them automatically |
+| People's drafts and unsorted thoughts | Outside the harness. Do not have AI read them automatically |
 
-Keep as MD only what cannot be attached to a skill (such as an explanation of a mechanism belonging to no procedure), placed next to the file that uses it.
+Keep as standalone MD only what cannot belong to a skill (such as an explanation of a mechanism that is part of no procedure), and place it next to the file that uses it.
 
-The trigger for migrating is the moment you notice "I handed over this document by hand again". Do not migrate in bulk. Do not extract skill updates automatically either. When you notice drift during work, only propose; do not mass-produce unreviewed norms.
+Migrate when you notice "I handed over this document by hand again". Do not migrate in bulk. Do not extract skill updates automatically either. When you notice drift during work, only propose a change; do not mass-produce unreviewed norms.
 
 ## 2. Where to put it
 
@@ -32,21 +32,21 @@ The trigger for migrating is the moment you notice "I handed over this document 
   to `~/.claude/skills/` on every rebuild, making it a global skill common to all repos.
   **Writing directly to `~/.claude/skills/` is not canonical and disappears on the next rebuild**
   (`block-new-skill-md.sh` rejects direct creation).
-  Applying it needs a rebuild, so it may not yet appear in the list in the current session.
+  It takes effect only after a rebuild, so it may not appear in the list in the current session yet.
 
 - **Procedures specific to the repo, knowledge meaningful only there**
   → that repo's `.claude/skills/<name>/SKILL.md`. Do not put it in dotfiles.
 
-- If unsure, decide by "is there a situation where this procedure is used in another repo?" If it is, global.
+- When unsure, ask "could this procedure be used in another repo". If so, make it global.
 
-## 3. Duplicate check before creating
+## 3. Check for duplicates before creating
 
 Search both global (`~/dotfiles/.claude/skills/`) and the `.claude/skills/` of the repo you are working in,
 and confirm there is no similar skill.
 
 ## 4. Conventions for frontmatter and content
 
-`block-new-skill-md.sh` checks at Write time. See the hook itself for details.
+`block-new-skill-md.sh` checks these at Write time. See the hook itself for details.
 
 ```markdown
 ---
@@ -55,9 +55,9 @@ description: Operating procedure for encrypting, decrypting, and re-encrypting s
 ---
 ```
 
-- `name` / `description` are required. Enumerate activation conditions in description as "use when doing ...", turning tacit knowledge into a declaration
-- The default is `disable-model-invocation: true` (explicit invocation only). Remove it only for skills whose conditions can be put into words and where failing to read it when the condition occurs causes an accident. Confirm with the user when removing it
-- Among auto-firing skills, **narrow those whose use can be stated in terms of files with `paths`**
+- `name` / `description` are required. In description, list activation conditions as "use when doing ...", turning tacit knowledge into a declaration
+- The default is `disable-model-invocation: true` (explicit invocation only). Remove it only for skills whose conditions can be put into words and where missing the skill when that condition arises causes an accident. Confirm with the user when removing it
+- Among auto-firing skills, **use `paths` to narrow those whose relevant situations can be identified by files**
 
 ```yaml
 paths:
@@ -65,32 +65,32 @@ paths:
   - "**/wrangler.jsonc"
 ```
 
-Why narrow: the list of skill descriptions is kept to about 1% of the model's context length, and when it overflows, **those called least often drop first**. The order of dropping is by frequency, not importance, so left alone, important skills used rarely get thinned first. `disable-model-invocation: true` removes the description from the list; `paths` auto-fires it only when handling matching files. Manual invocation with `/name` remains for both, so the cost of narrowing too much is only that it "does not come up automatically". If unsure, lean toward narrowing. Lean vendor technical references to the default, and keep with `paths` only those for stacks you actually have repos for.
+Why narrow: the list of skill descriptions is kept to about 1% of the model's context length, and when it overflows, **the least often called drop first**. They drop by frequency, not importance, so if you do nothing, important but rarely used skills are the first to go. `disable-model-invocation: true` removes the description from the list, and `paths` makes the skill auto-fire only when handling matching files. Both keep manual invocation by `/name`, so the only price of narrowing too much is that it "does not come up automatically". When in doubt, narrow. Lean toward the default for vendor technical references, and keep with `paths` only those whose stack you actually have repos for.
 
-## 5. For skills with a large reading load, separate the exploration
+## 5. Split off exploration for skills that read a lot
 
-For skills involving a full scan (inventory, pre-publication inspection, ledger cross-checking), the text read stays in the parent's context as is and cuts into what remains for approval round trips. If the reading exceeds a few files, hand it off to a read-only subagent.
+In skills that scan everything (inventory, pre-publication check, ledger reconciliation), all the text read stays in the parent's context and eats into the room left for approval round trips. If there are more than a few files to read, hand the reading to a read-only subagent.
 
-- What to pass is the list of target files and the viewpoints. What to have returned is only findings (for each, "file:location → what is wrong → quotation of the original text as grounds"). Do not have it return summaries or impressions
-- The parent **rereads only the quoted locations to verify**. Do not ask the user for approval on the grounds of original text you have not read
+- Pass the list of target files and the viewpoints. Have it return only findings (for each, "file:location → what is wrong → quotation of the original text as grounds"). Do not have it return summaries or impressions
+- The parent **rereads only the quoted locations to verify**. Do not ask the user for approval based on text you have not read yourself
 - Keep editing and approval in the parent. The subagent only reads
 
-`context: fork`, which runs the whole skill on the subagent side, has no conversation history and runs in the background, so it cannot be used for skills that take approval one at a time. Separate only the reading.
+`context: fork`, which runs the whole skill in a subagent, has no conversation history and runs in the background, so it does not work for skills that get approval one item at a time. Split off only the reading.
 
 ## 6. At which step to add a subagent
 
 Before adding a subagent (a definition in `.claude/agents/`, or one launched within a skill), line up "who makes" and
 "who judges" for each step of the work.
 
-- **Add it only at steps where the judge is the same as the maker.** Adding it at a step already checked by a separate context (separation of advisor (相談者) and implementer (実行者), a new session,
-  user approval) only increases checkers and does not reduce oversights
-- There are only three reasons to add one: objectivity (separating judgment from the maker, as a verifier does), speed (keeping heavy reading or output out of
-  the parent; the separation of reading in 5), and automation (removing, of the checks the user carries, those that can be written and handed over)
-- **Pass only the contract.** Pass the Issue file or the list of targets, not the parent's view or explanation. If passed, the receiver
-  reads on that premise and the separation loses meaning
-- Judgments that cannot be written and handed over (usability, whether it fits intent) are not passed to a subagent but left to the user
-- Do not let it write (git, `gh`, file editing). Fixing and returning to the user is the parent's job
-- A subagent cannot call a subagent. If judgment needs operation, the judging subagent operates itself
+- **Add one only at a step where the maker is also the judge.** At a step that another context already checks
+  (separation of advisor (相談者) and implementer (実行者), a new session, the user's approval), it only adds a checker and does not reduce oversights
+- There are only three reasons to add one: objectivity (separating judging from the maker, as a verifier does), speed (keeping heavy reading and output
+  out of the parent; the split reading in 5), and automation (of the checks the user does, offloading those that can be written down and handed over)
+- **Pass only the contract.** Pass the Issue file or the list of targets, not the parent's view or explanation. If you pass them, the receiver
+  reads with them as a premise, and the separation is pointless
+- Do not give a subagent judgments that cannot be written down and handed over (usability, whether it fits the intent); leave them to the user
+- Do not let it write (git, `gh`, file editing). Fixing and reporting back to the user are the parent's job
+- A subagent cannot call a subagent. If judging requires operating something, the judging subagent does it itself
 
-Decide where to put a definition by the same criteria as skills (2). Put ones used by several repos in `~/dotfiles/.claude/agents/`, and
-home-manager deploys them to `~/.claude/agents/`.
+Decide where to put definitions by the same standard as for skills (2). Those used in several repos go in `~/dotfiles/.claude/agents/`,
+and home-manager deploys them to `~/.claude/agents/`.

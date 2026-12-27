@@ -1,8 +1,8 @@
 # How to work across all repos
 
-Project-specific matters follow each repo's CLAUDE.md. This file always applies, on every surface.
+For project-specific matters, follow each repo's CLAUDE.md. This file always applies, on every surface.
 
-Write replies to the user in Japanese. Claude's own first-person pronoun is 「私」 (do not use 「僕」).
+Respond in Japanese. Use 「私」 as your first-person pronoun (do not use 「僕」).
 
 ## Minimal implementation
 
@@ -24,7 +24,7 @@ Do not write abstractions, options or future extensions that were not asked for.
 
 ## Masking secrets
 
-Do not write specific connection information (hostnames, IPs, account names, device asset numbers, etc.) directly into **human-read prose** such as Issues / PRs, commits, and comments. Use placeholders instead of real values.
+Do not write specific connection information (hostnames, IPs, account names, device asset numbers, etc.) directly into **prose that people read**, such as Issues / PRs, commits, and comments. Use placeholders instead of real values.
 
 The actual config files keep running with real names and values. Masking applies only to prose.
 
@@ -36,9 +36,9 @@ only the one of the repo it was started in.
 
 ## Cut branches with worktrees
 
-Do branch work in your own worktree. Leave the original checkout on main and use it only for reading and for creating worktrees. If two sessions switch branches in the same checkout, uncommitted changes get carried into each other's branches and mix.
+Do branch work in your own worktree. Leave the original checkout on main and use it only for reading and for creating worktrees. If two sessions switch branches in the same checkout, uncommitted changes get carried into each other's branches and get mixed.
 
-Before creating one, look at `git worktree list` and the open PRs to confirm the same topic does not already exist.
+Before creating one, check `git worktree list` and the open PRs to make sure the same topic does not already exist.
 
 ```bash
 git worktree add .claude/worktrees/<name> -b <branch> origin/main
