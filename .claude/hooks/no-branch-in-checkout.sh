@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash): deny creating or switching branches in the original checkout.
-# When two sessions cut branches in the same checkout, uncommitted changes are carried by the
-# switch into the other one's branch and end up in its commits. Branch work goes in your own worktree.
+# If two sessions create branches in the same checkout, a switch carries one session's uncommitted changes
+# onto the other's branch, where they end up in its commits. Do branch work in your own worktree.
 # Allowed: switch / checkout back to main, checkout that restores files (with --, an existing path,
-# or several positional arguments), switching inside a worktree, git worktree add, and switching with -C pointing at a worktree.
+# or several positional arguments), switching inside a worktree, git worktree add, and switching
+# a worktree pointed to with -C.
 # Matching is done on command positions. Quoted text and heredoc bodies are strings, not commands.
 set -u
 
 input=$(cat)
 
-# Whether it is the original checkout is decided by git-dir equaling git-common-dir. In a worktree,
-# git-dir is .git/worktrees/<name> and differs from common-dir. The directory to check comes from the
-# input cwd (following -C and cd if present). CLAUDE_PROJECT_DIR keeps pointing at the original
+# In the original checkout, git-dir equals git-common-dir. In a worktree git-dir is
+# .git/worktrees/<name>, apart from common-dir. The directory checked is the input's cwd
+# (followed through -C and cd if present). CLAUDE_PROJECT_DIR keeps pointing at the original
 # checkout even after moving with EnterWorktree, so it is not used.
 reason=$(printf '%s' "$input" | python3 -c '
 import json, os, re, shlex, subprocess, sys

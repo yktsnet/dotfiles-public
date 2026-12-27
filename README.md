@@ -12,9 +12,9 @@ This repository is a personal development environment that puts the rules AI age
 
 Writing a rule in CLAUDE.md or a skill does not mean it is followed. Long instructions get skimmed, and a skill is not opened unless the agent decides the moment calls for it. A rule placed in one repository does nothing in the next, and a setting on one machine does not exist on another.
 
-So the rules moved into the environment, in two respects.
+So this environment handles enforcement and reach as follows.
 
-- **Force**: when a machine can tell that a rule is being broken, a hook stops the action right before it runs
+- **Enforcement**: when a machine can tell that a rule is being broken, a hook stops the action right before it runs
 - **Reach**: the rules have one source, and a rebuild distributes it to every machine. Whichever repository the work starts in, the same rules apply
 
 ---
@@ -36,7 +36,7 @@ home.nix / the repo's shell.nix as appropriate. For a temporary Python dependenc
 nix-shell -p "python3.withPackages (ps: [ ps.pyyaml ps.fastapi ])" --run '...'
 ```
 
-**A rejection carries the reason and the right way to do it.** A rejected agent tries something else, and what it tries is decided by the rejection message.
+**The rejection message gives the reason and the right way to do it.** A rejected agent tries something else, and the rejection message decides what.
 
 What gets stopped is an action, not a string. A command that is only quoted, as in `git commit -m "document pip install"`, passes. A deny rule that matches prefixes misses the call made by path.
 
@@ -56,7 +56,7 @@ flowchart TD
 
 The source is [.claude/](.claude/) and [common.md](home-manager/config/claude/common.md), and [claude.nix](home-manager/modules/claude.nix) copies it to `~/.claude` on every rebuild. An edit to the copy disappears at the next rebuild, so a hook stops direct edits and returns the path of the source.
 
-Of all repositories, Claude Code reads the settings of only the one it was started in. When a session writes to another repository with `cd` or `git -C`, the rules that repository holds do not run. [relay-target-repo-hooks.sh](.claude/hooks/relay-target-repo-hooks.sh) reads the target from the command and applies its hooks and deny rules as well.
+Claude Code reads repository settings only from the repository it was started in. When a session writes to another repository with `cd` or `git -C`, that repository's own rules do not apply. [relay-target-repo-hooks.sh](.claude/hooks/relay-target-repo-hooks.sh) reads the target from the command and applies its hooks and deny rules as well.
 
 ---
 
@@ -73,7 +73,7 @@ Of all repositories, Claude Code reads the settings of only the one it was start
 | Check syntax and conventions right after an edit | [static-check.sh](.claude/hooks/static-check.sh) | The error from the check |
 | No rebuild, no edits to `flake.lock`, no access to secrets | deny rules in [settings.json](.claude/settings.json) | (stopped only) |
 
-In CI, [tests/](.claude/hooks/tests/) check that what must be stopped does not pass and that commands that only read are not caught.
+CI runs [tests/](.claude/hooks/tests/) to check that what must be stopped does not get through and that read-only commands are not caught.
 
 ---
 
@@ -88,13 +88,13 @@ A new rule goes to the first row that fits, from the top.
 | Steps and criteria needed only for a certain kind of work | skill |
 | A short rule needed in every kind of work | [common.md](home-manager/config/claude/common.md) |
 
-When a hook already returns the right way, the same rule is not kept in prose. Keeping the always-loaded text short makes the remaining rules less likely to be skimmed. The detailed criteria are in [skill-dev](.claude/skills/skill-dev/SKILL.md), and how stale rules are reviewed is in [consolidate-rules](.claude/skills/consolidate-rules/SKILL.md).
+If a hook's message already gives the right way, we don't keep the same rule in prose. Keeping the always-loaded text short makes the remaining rules less likely to be skimmed. The detailed criteria are in [skill-dev](.claude/skills/skill-dev/SKILL.md), and how stale rules are reviewed is in [consolidate-rules](.claude/skills/consolidate-rules/SKILL.md).
 
 ---
 
 ## Foundation
 
-| What it supports | Mechanism |
+| Goal | Mechanism |
 |---|---|
 | The same tools on every machine | One Nix Flake manages macOS and Linux. OS differences are confined to `pkgs.stdenv.isDarwin` and [os.sh](home-manager/modules/zsh/functions/os.sh) |
 | Secrets never travel in plaintext | sops (age) ciphertext is distributed through git, and each machine decrypts it with its own key |
@@ -109,12 +109,12 @@ When a hook already returns the right way, the same rule is not kept in prose. K
 | [sdlc-kit](https://github.com/yktsnet/sdlc-kit) | The part of the way of working run in this environment that a team repository can adopt: the steps from issue to merge, the verifier, and the phases of guarantee-driven development |
 | [mgmt-kit](https://github.com/yktsnet/mgmt-kit) | The part that uses the resulting work and records for hiring, growth and reviews |
 | [Zenn: Removing repeated instructions with hooks](https://zenn.dev/yktsnet/articles/202608-claude-code-hooks) (in Japanese) | Why the hooks were made and how their checks are written |
-| [Zenn: Guarantee-driven development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development) (in Japanese) | The idea that a person first approves what must not break. The steps for marking existing tests are in [guarantee-audit](.claude/skills/guarantee-audit/SKILL.md), and the scale in each repository is in the [list of guarantees](docs/guarantees-showcase.md) |
+| [Zenn: Guarantee-driven development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development) (in Japanese) | The idea that a person first approves what must not break. The steps for marking existing tests are in [guarantee-audit](.claude/skills/guarantee-audit/SKILL.md), and how many each repository has is in the [list of guarantees](docs/guarantees-showcase.md) |
 
 ---
 
 ## Scope
 
-This is a real example that extracts, from working dotfiles, only the layer that makes agents follow rules. Server, editor and desktop settings are not included.
+This is a working example that takes only the layer that makes agents follow rules from dotfiles in daily use. Server, editor and desktop settings are not included.
 
-It is not meant to be cloned and applied to your own machines, and no setup steps are given, because the machine configurations assume the actual hardware and keys, and the ciphertext in `secrets/` is not included. CI's `nix flake check` confirms that the published configuration evaluates.
+The machine configurations assume the actual hardware and keys, and the ciphertext in `secrets/` is not included, so the repository is not meant to be cloned and applied to your own machines, and it has no setup steps. CI's `nix flake check` confirms that the published configuration evaluates.

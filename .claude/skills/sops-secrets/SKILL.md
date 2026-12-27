@@ -10,16 +10,16 @@ paths:
 
 # sops-secrets
 
-Secret operation for the fleet. Everything under `secrets/` is committed encrypted with sops (age keys), and the `inject` command handles encryption and placement in one go. `devices/secrets.nix` scans the directory automatically and registers all secrets.
+Secret operations for the fleet. Everything under `secrets/` is encrypted with sops (age keys) before commit, and the `inject` command encrypts and places files in one go. `devices/secrets.nix` scans the directory automatically and registers all secrets.
 
-**Note when the Agent runs it**: Claude Code's Bash tool runs in a shell that does not load zsh functions, so the Agent must always call the substance `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file> <category>` directly (the command examples below are all in this form).
+**Note when the Agent runs it**: Claude Code's Bash tool runs in a shell that does not load zsh functions, so the Agent must always call the script itself, `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file> <category>`, directly (the command examples below are all in this form).
 
 ## Safety rules
 
 - Do not put plaintext secrets in the repo or in disk-backed areas. Create raw files only on a RAM disk
-- Reading, editing, and creating under `secrets/` are denied in settings.json. There are no exceptions by format (the `Read` / `Edit` denies apply to the whole path, and the `Edit` deny covers all editing tools including Write). The only thing the Agent can do is new writes via `inject`
+- Reading, editing, and creating under `secrets/` are denied in settings.json. There are no exceptions by format (the `Read` / `Edit` denies apply to the whole path, and the `Edit` deny covers all editing tools including Write). The Agent can only make new writes, via `inject`
   - When the decrypted value itself (output of `sops --decrypt`) needs to be checked, either feed it directly to a command without displaying the value, or ask the user (this rule does not change regardless of format)
-- Do not write real values in explanatory text of Issues / PRs / commits. Read the dictionary in `secrets-agents/` and use `<PLACEHOLDER>` (the secret masking rule of the global CLAUDE.md)
+- Do not write real values in descriptive text such as Issues / PRs / commits. Read the dictionary in `secrets-agents/` and use `<PLACEHOLDER>` (the secret masking rule of the global CLAUDE.md)
 
 ## Adding a secret (normal operation)
 
@@ -34,7 +34,7 @@ mount -t hfs "$RAMDISK" /Volumes/ramdisk
 hx /Volumes/ramdisk/filename.env
 
 # 2. encrypt and place in dotfiles (the .age extension is added automatically; format is decided by extension: .env → dotenv, .json → json, others → binary)
-# the Agent calls the substance directly (see "Note when the Agent runs it" above)
+# the Agent calls the script directly (see "Note when the Agent runs it" above)
 python3 ~/.claude/skills/sops-secrets/scripts/inject.py <raw file path> <category name>
 # → secrets/<category name>/filename.env.age is generated
 
@@ -50,16 +50,16 @@ cd ~/dotfiles && git add -A && git commit -m "..."
 
 ## Rotating a secret or syncing it with another system (GitHub webhook secret, etc.)
 
-**The Agent must not try to read an existing secret with `sops --decrypt`.** Decrypting `secrets/` is not permitted to the Agent for JSON/binary/dotenv alike (only new writes via `inject` are permitted), and the classifier always blocks it. You get stuck the moment the value is needed, so **proceed from the start in an order that absolutely never needs decryption**.
+**The Agent must not try to read an existing secret with `sops --decrypt`.** The Agent is not permitted to decrypt `secrets/`, whether JSON, binary, or dotenv (only new writes via `inject` are permitted), and the classifier always blocks it. You get stuck the moment you need the value, so **from the start, work in an order that never needs decryption**.
 
-**This order is not "just in case" but mandatory**: when `inject.py` succeeds in encrypting, it deletes the original plaintext file itself with `src.unlink()` (`scripts/inject.py`). That is, once `inject` is run first, the plaintext used that time disappears completely from the Agent's hands, and the only means to get it back later (`sops --decrypt`) is not permitted to the Agent. So distribution to sync destinations must always finish before inject.
+**This order is mandatory, not "just in case"**: when encryption succeeds, `inject.py` itself deletes the original plaintext file with `src.unlink()` (`scripts/inject.py`). Once `inject` has run, the Agent no longer has that plaintext at all, and the only way to get it back (`sops --decrypt`) is not permitted to the Agent. So always finish distributing the value to every sync destination before `inject`.
 
-1. Generate the new value on a RAM disk (do not go read the existing value. Recreate the value itself)
-2. **While the plaintext is still in your hands**, apply it to all sync destinations (e.g. update the GitHub webhook secret with `gh api -X PATCH .../hooks/{id} -f config[secret]=@<file on RAM disk>`). Do not embed the value directly in the command string as in `-f config[secret]=<value>`; reference a file with `@<file path>` (if the value is exposed as a Bash command argument, that in itself may be blocked separately by the classifier)
-3. After all sync destinations are updated, finally encrypt and place in dotfiles with `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file on RAM disk> <category name>` (on success the original file is deleted automatically. No manual deletion needed)
-4. If `inject` fails for some reason, the file on the RAM disk still remains, so you can rerun. Do not try to recover from failure with `sops --decrypt`
+1. Generate the new value on a RAM disk (do not go and read the existing value; make a new one)
+2. **While the plaintext is still in your hands**, apply it to every sync destination (e.g. update the GitHub webhook secret with `gh api -X PATCH .../hooks/{id} -f config[secret]=@<file on RAM disk>`). Do not embed the value directly in the command string as in `-f config[secret]=<value>`; reference a file with `@<file path>` (a value exposed as a Bash command argument may itself be blocked by the classifier)
+3. Only after every sync destination is updated, encrypt and place into dotfiles with `python3 ~/.claude/skills/sops-secrets/scripts/inject.py <file on RAM disk> <category name>` (on success the original file is deleted automatically. No manual deletion needed)
+4. If `inject` fails for some reason, the file is still on the RAM disk, so you can rerun it. Do not try to recover from failure with `sops --decrypt`
 
-If you fail partway and want to rely on `sops --decrypt`, stop there and ask the user to hand over the value (do not try to work around it).
+If something fails midway and you are tempted to fall back on `sops --decrypt`, stop there and ask the user to hand over the value (do not try to work around it).
 
 ## Categories and format
 
@@ -68,8 +68,8 @@ If you fail partway and want to rely on `sops --decrypt`, stop there and ask the
 | Categories listed in `legacyBinaryCategories` (`devices/secrets.nix`) | Fixed binary (does not use automatic judgment by extension) |
 | All other categories | Judged automatically by extension: `.env`→dotenv, `.json`→json, others→binary |
 
-- A new category needs no change to `devices/secrets.nix`. Just putting it in with `inject` registers it automatically
-- To place a JSON/YAML as "the whole file", avoid json auto-judgment (key extraction). Add the category to `legacyBinaryCategories` and encrypt with `sops -e --input-type binary --output-type binary -i <file>`
+- A new category needs no change to `devices/secrets.nix`. Adding a file to it with `inject` registers it automatically
+- To place JSON/YAML as a "whole file", avoid the json auto-detection (key extraction). Add the category to `legacyBinaryCategories` and encrypt with `sops -e --input-type binary --output-type binary -i <file>`
 
 ## 復号確認
 
@@ -83,9 +83,9 @@ sops --decrypt --output-type binary secrets/<category>/<file name>.age
 
 ## Adding a new device and troubleshooting
 
-Getting the order wrong leads to a SOPS deadlock (key unregistered → decryption fails → Home Manager breaks → dumped to TTY). Strictly keep the order **key registration → re-encryption of existing secrets → build**. Re-encryption is split into two runs by format (dotenv is misjudged as JSON from the `.age` extension, so `--input-type dotenv` is needed. Doing it in one `find` makes only the dotenv part fail silently, and that one file causes `sops-install-secrets` to abort entirely).
+Getting the order wrong leads to a SOPS deadlock (key unregistered → decryption fails → Home Manager breaks → dropped to a TTY). Strictly keep the order **register key → re-encrypt existing secrets → build**. Re-encrypt in two passes, one per format (sops takes dotenv files for JSON because of the `.age` extension, so they need `--input-type dotenv`. With a single `find`, only the dotenv files fail, silently, and one such file makes `sops-install-secrets` abort entirely).
 
-For detailed procedures and handling by error, choose by the OS of the working machine:
+For detailed procedures and fixes for each error, choose by the OS of the working machine:
 
 - Linux (from linux-desktop, etc.): [references/linux.md](references/linux.md)
 - macOS (from macbook): [references/macos.md](references/macos.md)

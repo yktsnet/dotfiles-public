@@ -8,12 +8,12 @@ out=${1:-${SHOWCASE_OUT:-docs/guarantees-showcase.md}}
 
 fetch() { gh api -H 'Accept: application/vnd.github.raw' "repos/$owner/$1/contents/$2"; }
 
-# Guarantees and test files in the generated index. A guarantee kept by several tests is counted once
+# Count the guarantees and test files in a generated index. A guarantee kept by several tests is counted once
 count_index() {
   awk -F' [|] ' '/^## / { files++ } /^\| / && !/^\| Guarantee \| Test \|$/ && !seen[$1]++ { rows++ } END { print rows + 0, files + 0 }'
 }
 
-# Table data rows: lines starting with `|`, excluding each table's header row and separator row
+# Count table data rows: lines starting with `|`, excluding each table's header and separator rows
 count_rows() {
   awk '/^[[:space:]]*\|/ { rows++; if ($0 ~ /^[[:space:]]*\|[[:space:]:|-]+\|[[:space:]]*$/ && $0 ~ /-/) seps++ }
        END { print rows - 2 * seps }'
@@ -53,7 +53,7 @@ while read -r repo branch; do
     exit 1
   fi
 
-  # A ledger written by hand. Treat only 404 as "no ledger". Skipping other failures would commit an index with missing rows
+  # A hand-written ledger. Only a 404 means "no ledger"; skipping other failures would commit an index with missing rows
   if ! files=$(gh api "repos/$owner/$repo/contents/docs/guarantees?ref=$branch" --jq '.[] | select(.type == "file") | .name' 2>"$err"); then
     grep -q 'HTTP 404' "$err" && continue
     echo "Failed to list docs/guarantees in $repo:" >&2
@@ -76,7 +76,7 @@ while read -r repo branch; do
   add_row
 done <<<"$repos"
 
-# Most guarantees first. Ties are in repo name order
+# Most guarantees first. Ties are sorted by repo name
 rows=$(printf '%s' "$rows" | sort -t'|' -k3,3nr -k2,2)$'\n'
 
 mkdir -p "$(dirname "$out")"

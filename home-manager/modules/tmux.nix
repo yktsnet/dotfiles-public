@@ -2,7 +2,7 @@
 
 let
   host = osConfig.networking.hostName;
-  # Installed only on hosts where you move between interactive Claude Code sessions
+  # Installed only on hosts where you switch between interactive Claude Code sessions
   hasClaudeSessionManager = builtins.elem host [ "macbook" "linux-desktop" ];
 
   claudeSessionManager = pkgs.tmuxPlugins.mkTmuxPlugin {
@@ -16,7 +16,7 @@ let
     };
     rtpFilePath = "claude_session_manager.tmux";
 
-    # `shell` is the state where the turn has ended and only background work remains; it is the user's turn.
+    # In the `shell` state the turn has ended and only background work remains, so it is the user's turn.
     # The plugin treats it as unknown and shows a grey ?, so add a branch handling it like idle.
     postInstall = ''
       substituteInPlace $target/scripts/agents.sh \
@@ -24,13 +24,13 @@ let
     '';
   };
 
-  # Agent display for status-right. Only counts per state, so it stays narrow even with several running in parallel.
-  # Which session is waiting is seen in the M-u picker.
+  # Agent display for status-right. Shows only a count per state, so it stays narrow with several running in parallel.
+  # The M-u picker shows which session is waiting.
   # The three share one background and states differ only by text color. Waiting is bold to stand out.
   # Order is waiting / idle / busy, and zero counts are omitted.
   # Hues follow the M-u picker (the plugin's agents.sh), replaced with Poimandres.
-  # The set of sessions also follows M-u. Remote Control sessions have no pane, so agents.sh drops
-  # them; counting them here would only leave a count you cannot jump to. They are told apart by the presence of status.
+  # It covers the same sessions as M-u. Remote Control sessions have no pane, so agents.sh drops
+  # them; counting them here would include ones you cannot jump to. The presence of status tells them apart.
   # `shell` (turn ended, only a background shell remains) counts as idle.
   agentStatus = pkgs.writeShellScript "tmux-agent-status.sh" ''
     set -uo pipefail
@@ -56,7 +56,7 @@ in
     ];
 
     extraConfig = ''
-      # When a hidden session started by a popup exits, the default (on) detaches and looks like tmux quit, so turn it off to return to the previous session automatically.
+      # By default (on), exiting a hidden session started by a popup detaches, which looks like tmux quit. Off returns to the previous session.
       set -g detach-on-destroy off
 
       set -g status-right "#(${agentStatus})#(cat ~/.cache/claude/tmux-status.txt 2>/dev/null) "
@@ -64,8 +64,8 @@ in
       set -g status-interval 15
     '' + lib.optionalString hasClaudeSessionManager ''
 
-      # Claude Code session management: launching is unified on c() (the current pane), and M-u handles
-      # listing and jumping between running Claudes. Panes not started from a popup are also picked up as loose rows.
+      # Claude Code session management: c() is the one way to launch (in the current pane), and M-u lists
+      # and jumps between running Claudes. Panes not started from a popup are also picked up as loose rows.
       bind-key -n M-u run-shell "PATH=\"${lib.makeBinPath [ pkgs.tmux pkgs.fzf pkgs.jq pkgs.coreutils ]}:\$PATH\" ${claudeSessionManager}/share/tmux-plugins/claude-session-manager/scripts/list.sh '#{q:client_name}'"
     '';
   };

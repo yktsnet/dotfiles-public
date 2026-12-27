@@ -1,6 +1,6 @@
 { config, ... }:
 # Common zsh base (home-manager module).
-# OS-independent settings and shell function loading are gathered here, and
+# Holds the OS-independent settings and loads the shell functions;
 # darwin.nix / nixos.nix add the OS-specific differences on top.
 {
   programs.zsh = {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): route showing a local page to the user through crit live.
+# PreToolUse hook (Bash): when a local page is to be shown to the user, route it through crit live.
 #
-# Opening a loopback URL in a browser only serves to show it to a human, so deny it and point to crit-live.
-# Starting a dev server is also used for the agent's own automated checks, so only advise and let it pass.
+# The only reason to open a loopback URL in a browser is to show it to a human, so deny it and point to crit-live.
+# The agent also starts dev servers for its own automated checks, so only advise and let those pass.
 # OAuth callbacks are not for showing, so they are out of scope.
 cmd=$(jq -r '.tool_input.command // ""')
 

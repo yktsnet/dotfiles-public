@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# block-non-nix-install.sh : feed Bash commands and check the deny / silent verdict.
+# Feed Bash commands to block-non-nix-install.sh and check the deny / silent verdict.
 #
 #   bash .claude/hooks/tests/block-non-nix-install.test.sh
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/block-non-nix-install.sh"

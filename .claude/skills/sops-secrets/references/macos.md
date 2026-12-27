@@ -1,13 +1,13 @@
-# SOPS, secrets, and device addition operations manual (macbook / macOS)
+# Operations manual: SOPS, secrets, and adding devices (macbook / macOS)
 
 > **Build machine: macbook (Apple Silicon, nix-darwin)**
 
-## Design premises
+## Design assumptions
 
 - Every file under `secrets/` is encrypted with `sops` before being committed
-- The `inject` command handles encryption and placement in one go
+- The `inject` command encrypts and places files in one go
 - `devices/secrets.nix` scans the directory automatically and registers all secrets
-- format is decided per category (new categories are judged automatically by extension)
+- The format is decided per category (new categories are judged automatically by extension)
 
 ---
 
@@ -36,7 +36,7 @@ ls ~/dotfiles/secrets/<category-name>/
 cd ~/dotfiles && git add -A && git commit -m "..."
 ```
 
-> **Simple alternative**: if the work finishes quickly, a temporary directory from `mktemp -d` is also acceptable.
+> **Simpler alternative**: if the work is quick, a temporary directory from `mktemp -d` is also acceptable.
 > Note that the macOS default `/tmp` is disk-backed, so strictly it is not a RAM disk.
 
 ### Category and format mapping
@@ -47,14 +47,14 @@ cd ~/dotfiles && git add -A && git commit -m "..."
 | All other categories | Auto by extension | `.env`→dotenv, `.json`→json, others→binary |
 
 > **Note (when placing a whole JSON/YAML file):**
-> When you want to decrypt and place "the whole file" rather than a specific key of JSON or YAML, as with credentials.json, you need to keep it from being interpreted as `json` (key extraction) by auto-judgment.
+> To decrypt and place "the whole file" rather than a specific key of JSON or YAML, as with credentials.json, you need to keep auto-detection from treating it as `json` (key extraction).
 > In that case, add the category to `legacyBinaryCategories` in `devices/secrets.nix`, then encrypt explicitly in binary format (`sops -e --input-type binary --output-type binary -i <file>`) and place it.
 
 ### When adding a new category
 
-No change to `devices/secrets.nix` is needed. Just putting it into the new category with `inject` registers it automatically.
+No change to `devices/secrets.nix` is needed. Adding a file to a new category with `inject` registers it automatically.
 
-However, confirm that the new category is not included in `legacyBinaryCategories`:
+But confirm that the new category is not listed in `legacyBinaryCategories`:
 
 ```bash
 grep "legacyBinaryCategories" ~/dotfiles/devices/secrets.nix
@@ -75,18 +75,18 @@ sops --decrypt --output-type binary secrets/<category>/<file-name>.age
 
 ## 3. Adding a new device
 
-### Premise: know the failure pattern
+### First, know the failure pattern
 
-When adding a new device, the cause of the build passing but user environment initialization breaking after boot is a **SOPS deadlock**.
+When you add a new device and the build passes but user environment initialization breaks after boot, the cause is a **SOPS deadlock**.
 
 ```
 New device's public key → not registered in .sops.yaml
 → secrets cannot be decrypted
 → Home Manager modules referencing secrets fail
-→ GUI/shell settings break and you are dumped to TTY
+→ GUI/shell settings break and you are dropped to a TTY
 ```
 
-Keep the order **key registration → re-encryption of existing secrets → build**.
+Keep the order **register key → re-encrypt existing secrets → build**.
 
 ### Steps
 
@@ -117,9 +117,9 @@ sudo mount -t btrfs -o subvol=/nix,compress=zstd,noatime /dev/disk/by-partlabel/
 sudo mount /dev/disk/by-partlabel/disk-main-ESP /mnt/boot
 ```
 
-#### C. Burn in the SOPS key first (important)
+#### C. Write the SOPS key first (important)
 
-If this is not done before installing the OS, the user environment breaks.
+If you skip this before installing the OS, the user environment breaks.
 
 ```bash
 sudo mkdir -p /mnt/var/lib/sops-nix
@@ -129,7 +129,7 @@ nix-shell -p ssh-to-age --run \
 sudo chmod 600 /mnt/var/lib/sops-nix/key.txt
 ```
 
-#### D. Install by remote build from macbook
+#### D. Install with a remote build from macbook
 
 ```bash
 # run from macbook
@@ -164,7 +164,7 @@ creation_rules:
 
 #### F. Re-encrypt all existing secrets (important)
 
-Updating `.sops.yaml` alone does not include the new device's key in existing files.
+Updating `.sops.yaml` alone does not add the new device's key to existing files.
 
 ```bash
 cd ~/dotfiles
@@ -207,11 +207,11 @@ Fix: add the category to `legacyBinaryCategories`, or re-encrypt the file in dot
 ### `the key '<category>' cannot be found` error
 
 Cause:
-Occurs when, with the aim of decrypting a whole JSON file, it was registered by the automatic scan as in `secrets/<category>/filename.json.age`.
-When a `format = "json"` secret name contains a slash (`/`), `sops-nix` automatically interprets it as a JSON key path and tries partial extraction, and errors because the key is not found.
+This occurs when a file you meant to decrypt as a whole JSON file was registered by the automatic scan, as in `secrets/<category>/filename.json.age`.
+When a `format = "json"` secret name contains a slash (`/`), `sops-nix` automatically interprets it as a JSON key path and tries partial extraction, which fails because the key is not found.
 
 Fix:
-Add the category to `legacyBinaryCategories` in `devices/secrets.nix` so that the whole file is auto-judged and decrypted as binary (`format = "binary"`).
+Add the category to `legacyBinaryCategories` in `devices/secrets.nix` so that the whole file is treated and decrypted as binary (`format = "binary"`).
 Also, when encrypting, encrypt explicitly in binary format with `sops -e --input-type binary --output-type binary -i <file-name>`.
 
 ### `unexpected end of JSON input`

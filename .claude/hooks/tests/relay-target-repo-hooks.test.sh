@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check relay-target-repo-hooks.sh. Create temporary target and launch repos, put deny rules and
+# Check the verdicts of relay-target-repo-hooks.sh. Create temporary target and launch repos, put deny rules and
 # hooks in the target, and feed commands. Commands are not executed; only the hook's verdict is checked.
 set -u
 hook="$(cd "$(dirname "$0")/.." && pwd)/relay-target-repo-hooks.sh"

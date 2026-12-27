@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check no-branch-in-checkout.sh, using a temporary original checkout and worktree.
+# Check the verdicts of no-branch-in-checkout.sh using a temporary original checkout and worktree.
 set -u
 hook="$(cd "$(dirname "$0")/.." && pwd)/no-branch-in-checkout.sh"
 tmp=$(mktemp -d)

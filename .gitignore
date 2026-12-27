@@ -14,7 +14,7 @@ __pycache__/
 *.pyc
 
 
-# sops (actual files are private. .sops.yaml.example and secrets/.gitkeep are tracked)
+# sops (the real files are private. .sops.yaml.example and secrets/.gitkeep are tracked)
 .sops.yaml
 secrets/**/*.age
 
