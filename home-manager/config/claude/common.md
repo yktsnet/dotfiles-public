@@ -49,11 +49,3 @@ A PreToolUse hook (`no-branch-in-checkout.sh`) stops `git switch` / `git checkou
 ## Agree on the outline before writing Markdown documents
 
 When writing a new `.md`, or substantially reorganizing headings (H2 / H3), do not start by writing the body. First post to chat "a one-sentence purpose + the list of headings + a one-sentence summary per heading", get the user's OK, and write the body only after agreement.
-
-Do not make `jp-proofreader` mandatory before committing. Call it for documents going outside (README, articles, materials for people outside the company) or when the user asks for proofreading or review. If the repo has its own procedure, follow that.
-
-- What you pass is the paths of the `.md` files rewritten since the branch point (`git merge-base HEAD origin/main`) and the ranges of changed lines. Take the ranges from the hunk headers of `git diff -U0` (pass only Japanese `.md` to `jp-proofreader`)
-- Do not pass Issue / PR bodies
-- Read the proofreader's fixes, revert any that changed the intent, then commit
-- For points the proofreader reported without fixing and for the reviewer's findings, the writer decides whether to fix or keep them. Do not ask the user to judge; attach the decisions to your report
-- Proofreading and review each finish in one pass. Do not call them again for lines where you reverted a fix, or lines the writer fixed in response to a report or finding

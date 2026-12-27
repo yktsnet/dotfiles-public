@@ -26,7 +26,7 @@ The trigger for migrating is the moment you notice "I handed over this document 
 
 ## 2. Where to put it
 
-- **Knowledge/procedures used across repos and independent of any repo** (the same kind as `jp-writing`)
+- **Knowledge/procedures used across repos and independent of any repo** (the same kind as `nix-tool-install`)
   → `~/dotfiles/.claude/skills/<name>/SKILL.md`.
   home-manager's activation script (`home-manager/modules/claude.nix`) copies it wholesale
   to `~/.claude/skills/` on every rebuild, making it a global skill common to all repos.
@@ -84,8 +84,8 @@ Before adding a subagent (a definition in `.claude/agents/`, or one launched wit
 
 - **Add it only at steps where the judge is the same as the maker.** Adding it at a step already checked by a separate context (separation of advisor (相談者) and implementer (実行者), a new session,
   user approval) only increases checkers and does not reduce oversights
-- There are only three reasons to add one: objectivity (separating judgment from the maker; `jp-proofreader`), speed (keeping heavy reading or output out of
-  the parent; the separation of reading in 5, `screen-operator`), and automation (removing, of the checks the user carries, those that can be written and handed over)
+- There are only three reasons to add one: objectivity (separating judgment from the maker, as a verifier does), speed (keeping heavy reading or output out of
+  the parent; the separation of reading in 5), and automation (removing, of the checks the user carries, those that can be written and handed over)
 - **Pass only the contract.** Pass the Issue file or the list of targets, not the parent's view or explanation. If passed, the receiver
   reads on that premise and the separation loses meaning
 - Judgments that cannot be written and handed over (usability, whether it fits intent) are not passed to a subagent but left to the user

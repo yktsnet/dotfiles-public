@@ -4,8 +4,6 @@ description: Audit of the guarantees (保証) a repo makes. Marks the public-sur
 disable-model-invocation: true
 ---
 
-This is outside the stage order of `repo-ship`. Insert it before the readme stage only for shared repos (「Shared repos」 in `repo-ship`) that have tests (because the README links to the index).
-
 A guarantee is written once, as a comment right before the test that keeps it. The index `docs/guarantees.md` is generated from the comments and never edited by hand.
 
 ```python
@@ -24,7 +22,7 @@ def test_submitted_review_is_locked():
 ## Steps
 
 1. Look at what the repo has
-   - No tests at all: report that the first test comes first, through ordinary work, and stop. When inserted before the readme stage of `repo-ship`, report that it was skipped and go on to the readme stage
+   - No tests at all: report that the first test comes first, through ordinary work, and stop.
    - A hand-written ledger `docs/guarantees/`: move it (see below)
    - `Guarantee:` comments already present: check only whether each sentence says what its test really checks, and whether public behavior pinned by a test is missing a mark
 2. Read every test and mark the ones that pin down the public surface (public API, CLI, distributables, behavior visible from outside). Leave tests of internal implementation unmarked. Ask the user only about surfaces that are hard to place
@@ -34,7 +32,7 @@ def test_submitted_review_is_locked():
 3. Generate the index with `list --write`, and add `list --check` to CI (or to the test suite, if CI already runs it)
 4. Ask for approval on the index file. Report in chat only its path, the number of guarantees, the behaviors that should be promised but have no test, and the borderline ones. Give a Japanese translation of any sentence the user has to judge. The user cuts what is not needed, fixes wording that is off from the intent, and picks the missing ones to adopt
 5. Write tests for the adopted ones, with the approved sentence as the comment, and run the suite. If a test turns red, the implementation does not keep the promise: remove the test and turn the fix into ordinary work. File the missing ones that were not adopted as Issues only if the user asks
-6. Link `docs/guarantees.md` from the README (position: `repo-ship/reference/readme.md` §7), regenerate the index, and stop with the changes in the working tree. Do not commit
+6. Link `docs/guarantees.md` from the README, regenerate the index, and stop with the changes in the working tree. Do not commit
 
 Write only tests, the index, the copied script, the CI line and the README link. Do not touch product code.
 

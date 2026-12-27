@@ -39,8 +39,12 @@ in
     chmod 644 "$dst/CLAUDE.md"
     cp -rL "${claudeSrc}/skills" "$dst/skills"
     cp -rL "${claudeSrc}/hooks" "$dst/hooks"
-    cp -rL "${claudeSrc}/agents" "$dst/agents"
-    chmod -R u+w "$dst/skills" "$dst/hooks" "$dst/agents"
+    chmod -R u+w "$dst/skills" "$dst/hooks"
+    # Subagents are optional; sdlc-kit has the ones for the issue workflow
+    if [ -d "${claudeSrc}/agents" ]; then
+      cp -rL "${claudeSrc}/agents" "$dst/agents"
+      chmod -R u+w "$dst/agents"
+    fi
     chmod -R u+x "$dst/hooks"
   '';
 }
