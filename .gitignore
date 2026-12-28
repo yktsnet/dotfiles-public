@@ -4,7 +4,7 @@ result-*
 .direnv/
 
 # AI agents (Claude / Jules)
-# This is a public repo, so the harness (settings.json / skills / CLAUDE.md / context / issues) is tracked.
+# This is a public repo, so the harness (settings.json / skills / CLAUDE.md) is tracked.
 # Only personal local overrides are ignored.
 .claude/settings.local.json
 .claude/worktrees/

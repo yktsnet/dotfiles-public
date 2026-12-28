@@ -2,8 +2,10 @@
 # 1. Copy this file to `.sops.yaml` (`.sops.yaml` is the real file, excluded by .gitignore).
 # 2. Create a key with `age-keygen -o ~/.config/sops/age/keys.txt` and list the printed public keys under age: below.
 #    A public key is not secret in itself, but it helps identify your devices, so do not commit real values to the public repo.
-# 3. When you add or replace a key while secrets/**/*.age already exist, re-encrypt all secrets:
-#      find secrets -name "*.age" -exec sops updatekeys --yes {} \;
+# 3. When you add or replace a key while secrets/**/*.age already exist, re-encrypt all secrets.
+#    dotenv files need their own pass because sops takes the `.age` extension for JSON:
+#      find secrets -name "*.age" ! -name "*.env.age" -exec sops updatekeys --yes {} \;
+#      find secrets -name "*.env.age" -exec sops updatekeys --yes --input-type dotenv {} \;
 
 keys:
   - &macbook age1<PLACEHOLDER_AGE_PUBLIC_KEY>
