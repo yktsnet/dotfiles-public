@@ -16,7 +16,7 @@
 ### Steps
 ```bash
 # 1. create and edit the raw file in a temporary area
-# macOS has no /dev/shm, so create a tmpfs RAM disk
+# macOS has no /dev/shm, so create an HFS RAM disk
 RAMDISK=$(hdiutil attach -nomount ram://65536 | tr -d ' ')
 newfs_hfs -v ramdisk "$RAMDISK" && mkdir -p /Volumes/ramdisk
 mount -t hfs "$RAMDISK" /Volumes/ramdisk
