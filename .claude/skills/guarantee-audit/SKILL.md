@@ -17,6 +17,7 @@ def test_submitted_review_is_locked():
 |---|---|
 | `list --write` / `list --check` | Generates the index / fails if the index and the comments differ |
 | `changed [BASE]` | Lists the guarantees on the base branch whose test or comment this branch touched |
+| `changed --approved [BASE]` | The same, leaving out the ones the guarantee section on stdin accounts for. Fails if any are left |
 | `match` | Compares the approved guarantee section (stdin) with the comments |
 
 ## Steps
@@ -67,4 +68,11 @@ Before the work, show the user a guarantee section and get approval. List only w
     - CSV の書き出しをやめる
 ```
 
-Copy the approved sentences to the comments as they are. Before committing, run `list --write`, pass the approved section to `match`, and run `changed`. Ask the user about anything `changed` lists that the section does not. `changed` does not see fixtures or helpers defined elsewhere, so judge their effect by reading.
+Copy the approved sentences to the comments as they are. Before committing, run `list --write`, and pass the approved section to `match` and to `changed --approved`. Ask the user about anything `changed --approved` lists, and do not open a PR while any are left. If a change touched a test without changing its promise, list the guarantee with the reason, and it is left out:
+
+```markdown
+- 触れただけの保証:
+  - `Reviews are listed by name.`: added another test after it
+```
+
+`changed` does not see fixtures or helpers defined elsewhere, so judge their effect by reading.
