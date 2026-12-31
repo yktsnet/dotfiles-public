@@ -62,6 +62,7 @@ setup() {
       ctx) body="echo '{\"hookSpecificOutput\":{\"additionalContext\":\"$h\"}}'" ;;
       exit2) body="echo 'blocked by $h' >&2; exit 2" ;;
       fail) body="exit 1" ;;
+      badjson) body="echo '{not valid json'" ;;
       sleep) body="sleep 1" ;;
     esac
     printf '#!/usr/bin/env bash\ncat >/dev/null\necho %s >>"%s/called"\n%s\nexit 0\n' "$h" "$work/d" "$body" >"$work/d/$h.sh"
@@ -127,6 +128,10 @@ report silent "$(classify "$D" '{"tool_name":"Edit","tool_input":{}}' --skip=req
 
 setup
 report exit2 "$(classify "$D" '{"tool_name":')" 'input that is not JSON blocks'
+
+setup require-skill-read=badjson
+report exit2 "$(classify "$D" '{"tool_name":"Edit","tool_input":{}}')" 'a child that prints invalid JSON blocks'
+names require-skill-read 'the message names the hook that printed invalid JSON'
 
 echo '# real hooks with a broken parser'
 rm -rf "$work/d" && mkdir "$work/d"

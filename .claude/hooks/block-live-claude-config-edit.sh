@@ -58,6 +58,10 @@ case "$tool_name" in
     ;;
 esac
 
-cat <<EOF
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The deployed config dirs (~/.claude, ~/.gemini/config/plugins/dotfiles) are managed by Nix: home-manager/modules/{claude,antigravity}.nix replaces them with rm -rf and a copy. Do not change them directly, with Edit/Write or through the shell; the next rebuild discards the change. Edit ${dotfiles_path} instead and leave the deployment to the user. Reading is not restricted."}}
-EOF
+jq -nc --arg p "$dotfiles_path" '{
+  hookSpecificOutput: {
+    hookEventName: "PreToolUse",
+    permissionDecision: "deny",
+    permissionDecisionReason: ("The deployed config dirs (~/.claude, ~/.gemini/config/plugins/dotfiles) are managed by Nix: home-manager/modules/{claude,antigravity}.nix replaces them with rm -rf and a copy. Do not change them directly, with Edit/Write or through the shell; the next rebuild discards the change. Edit " + $p + " instead and leave the deployment to the user. Reading is not restricted.")
+  }
+}'

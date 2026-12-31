@@ -61,7 +61,10 @@ for h in $run; do
   esac
   # A passing child has no output, so skip jq (one jq call per child makes aggregating slower than running them)
   [ -s "$tmp/$h.out" ] || continue
-  decision=$(jq -r '.hookSpecificOutput.permissionDecision // empty' "$tmp/$h.out" 2>/dev/null)
+  if ! decision=$(jq -r '.hookSpecificOutput.permissionDecision // empty' "$tmp/$h.out" 2>/dev/null); then
+    failed="${failed:+$failed, }$h"
+    continue
+  fi
   case "$decision" in
     deny)
       cat "$tmp/$h.out"

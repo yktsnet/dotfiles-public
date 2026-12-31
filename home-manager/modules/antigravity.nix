@@ -17,7 +17,7 @@ let
   ];
 
   adapter = pkgs.writeScript "agy-hook-adapter" (
-    builtins.replaceStrings [ "@path@" ] [ runtimePath ]
+    builtins.replaceStrings [ "@path@" "@home@" ] [ runtimePath home ]
       (builtins.readFile "${agyDir}/agy-hook-adapter.sh")
   );
 
@@ -38,7 +38,7 @@ let
           matcher = "${shell}|${write}";
           hooks = [{
             type = "command";
-            command = "${adapter} PreToolUse ${home}/.claude/hooks/pre-tool-dispatch.sh --skip=route-browser-to-crit";
+            command = "${adapter} PreToolUse ${home}/.claude/hooks/pre-tool-dispatch.sh --skip=route-browser-to-crit --skip=require-skill-read";
             timeout = 40;
           }];
         }

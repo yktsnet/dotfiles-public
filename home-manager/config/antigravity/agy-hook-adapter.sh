@@ -12,9 +12,9 @@ event=${1:-}
 script=${2:-}
 [ "$#" -ge 2 ] && shift 2
 
-# agy passes hooks a reduced environment, so assume there is no PATH
+# agy passes hooks a reduced environment, so assume there is no PATH or HOME
 export PATH="@path@:${PATH:-}"
-: "${HOME:=$(getent passwd "$(id -un)" | cut -d: -f6)}"
+: "${HOME:=@home@}"
 export HOME
 
 state="$HOME/.local/state/agy-hooks"
