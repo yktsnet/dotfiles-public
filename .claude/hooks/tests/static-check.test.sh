@@ -62,5 +62,20 @@ f=$(make_file "scripts/run.sh" '#!/usr/bin/env bash
 uname -s')
 report ok "$(judge "$f")" "shell scripts outside zsh/functions are out of scope"
 
+echo "== nix conventions: fail =="
+f=$(make_file "dotfiles-public/bad1.nix" '{ environment.shellAliases = { ll = "ls -l"; }; }')
+report fail "$(judge "$f")" "environment.shellAliases in dotfiles-public/*.nix"
+
+f=$(make_file "dotfiles-public/bad2.nix" '{ environment.sessionVariables = { FOO = "1"; }; }')
+report fail "$(judge "$f")" "environment.sessionVariables in dotfiles-public/*.nix"
+
+echo "== nix conventions: pass =="
+f=$(make_file "dotfiles-public/good.nix" '{ environment.variables = { FOO = "1"; }; }')
+report ok "$(judge "$f")" "environment.variables in dotfiles-public/*.nix"
+
+f=$(make_file "dotfiles-public/comment.nix" '{ # environment.shellAliases
+  environment.variables = {}; }')
+report ok "$(judge "$f")" "environment.shellAliases in a comment"
+
 if [ "$fails" -eq 0 ]; then echo "all as expected"; else echo "FAIL: $fails"; fi
 exit $((fails > 0))
