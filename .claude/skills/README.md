@@ -1,27 +1,16 @@
 # skills
 
-このリポジトリは、稼働中の dotfiles から公開する分だけを抜き出したものである。写像ではないので、稼働側にあって公開側に無いことは欠陥ではない。
+この repository は稼働中の dotfiles から公開する分だけを抜き出したものである。写像ではないので、稼働側にあって公開側に無いことは欠陥ではない。公開の基準は [CLAUDE.md](../../CLAUDE.md#publishing-criteria) にある。
 
 ## 一覧
 
 基準と手順は、それを使う skill が持つ。独立したガイドの MD は置かず、skill に寄せきれないもの（フックの書き方の `../hooks/README.md`）だけを MD として残す。
 
-| 領域 | skill | 持つもの |
+| 領域 | skill | 内容 |
 |---|---|---|
-| 規則の置き場 | [skill-dev](skill-dev/SKILL.md) | 置き場の基準・自動発火の絞り方・探索の分け方・subagent を足す段 |
+| 規則の置き場 | [skill-dev](skill-dev/SKILL.md) | 置き場の基準・自動発火の絞り方・探索の分け方・subagent を足す段階 |
 | | [consolidate-rules](consolidate-rules/SKILL.md) | 規則同士の矛盾・陳腐化の棚卸し |
 | 端末の前提 | [nix-tool-install](nix-tool-install/SKILL.md) | Nix 経由での道具の導入 |
-| | [sops-secrets](sops-secrets/SKILL.md) | 機密の暗号化と、端末の鍵の登録 |
-| 保証 | [guarantee-audit](guarantee-audit/SKILL.md) | テスト方針（GDD）・テストに保証を付ける手順と、一覧を書き出すスクリプト |
+| | [sops-secrets](sops-secrets/SKILL.md) | 機密の暗号化と端末の鍵の登録 |
 
-作業の流れ（起票・実装・確認・PR）、文書の規範、PLAN.md / JUDGE.md の skill と subagent は [sdlc-kit](https://github.com/yktsnet/sdlc-kit) が持つ。
-
-## 公開の基準
-
-稼働側の skill・hook・subagent・設定を公開側に置くのは、次の3問に全て「はい」と答えられるときだけ。
-
-1. **README のどの節の主張を裏付けるか言えるか。** 便利だから、よくできているから、は理由にならない
-2. **稼働環境の実体が無くても読めるか。** 実機・実データ・本番パス・個人の設定を外しても、それ単体で意味が追えるか
-3. **稼働側が変わるたびに追いかける手間に見合うか。** 公開した時点から、稼働側の変更に合わせる保守が恒久的に発生する
-
-正本は稼働側にあり、公開側はそれを一般化した写しである。ホスト名・固有のパス・会社の事情を外してから置く。
+作業の流れ（起票・実装・確認・PR）、文書の規範、PLAN.md / JUDGE.md、保証駆動開発（`phase-guarantee`）の skill と subagent は [sdlc-kit](https://github.com/yktsnet/sdlc-kit) が持つ。外部記事からのリンクを切らさないため、[guarantee-audit](guarantee-audit/SKILL.md) のみ案内ページとして残している。

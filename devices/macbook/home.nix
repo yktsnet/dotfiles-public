@@ -3,6 +3,7 @@
   imports = [
     ../../home-manager/modules/tmux.nix
     ../../home-manager/modules/claude.nix
+    ../../home-manager/modules/antigravity.nix
     ../../home-manager/modules/secrets-agents.nix
     ../ssh.nix
     ../../home-manager/modules/zsh/darwin.nix

@@ -28,53 +28,13 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-non-nix-install.sh",
-            "timeout": 10,
-            "statusMessage": "Checking for installs outside Nix"
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/relay-target-repo-hooks.sh",
-            "timeout": 30,
-            "statusMessage": "Checking the hooks and deny rules of the target repo"
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/route-browser-to-crit.sh",
-            "timeout": 10,
-            "statusMessage": "Checking the browser launch"
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/no-branch-in-checkout.sh",
-            "timeout": 10,
-            "statusMessage": "Checking branch operations in the original checkout"
-          }
-        ]
-      },
-      {
         "matcher": "Edit|Write|Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-live-claude-config-edit.sh",
-            "timeout": 10,
-            "statusMessage": "Checking for direct edits to ~/.claude"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-new-skill-md.sh",
-            "timeout": 10,
-            "statusMessage": "Checking the new SKILL.md"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool-dispatch.sh",
+            "timeout": 40,
+            "statusMessage": "Running PreToolUse guards"
           }
         ]
       }

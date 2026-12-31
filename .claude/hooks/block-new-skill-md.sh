@@ -29,7 +29,7 @@ if [ "$tool_name" = "Bash" ]; then
   cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
   case "$cmd" in *SKILL.md*) ;; *) exit 0 ;; esac
   # Only a write destination counts: a redirect target, a tee argument, or the last argument of cp / mv / install.
-  # Reads, copies from a SKILL.md, quoted text and heredoc bodies pass. Exit 0 means a write was found.
+  # Reads, copies from a SKILL.md, quoted text and heredoc bodies pass. Exit 3 means a write was found.
   printf '%s' "$cmd" | python3 -c '
 import re, shlex, sys
 
@@ -50,7 +50,7 @@ lexer.commenters = ""
 try:
     tokens = list(lexer)
 except ValueError:
-    sys.exit(1)
+    sys.exit(0)
 
 def is_skill(word):
     return word.rsplit("/", 1)[-1] == "SKILL.md"
@@ -69,7 +69,7 @@ words, redirect = [], None
 for t in tokens + [";"]:
     if redirect is not None:
         if ">" in redirect and is_skill(t):
-            sys.exit(0)
+            sys.exit(3)
         redirect = None
     elif set(t) <= set("<>&|") and set(t) & set("<>"):
         redirect = t
@@ -77,12 +77,13 @@ for t in tokens + [";"]:
             words.pop()
     elif set(t) <= set(";&|()`"):
         if writes(words):
-            sys.exit(0)
+            sys.exit(3)
         words = []
     else:
         words.append(t)
-sys.exit(1)
-' || exit 0
+sys.exit(0)
+'
+  case $? in 0) exit 0 ;; 3) ;; *) exit 1 ;; esac
   deny "$(cat <<'EOF'
 Do not create or overwrite SKILL.md through the shell. Use the Write / Edit tools.
 

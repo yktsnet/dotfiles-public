@@ -53,6 +53,15 @@ def check_hooks():
     settings = Path(".claude/settings.json")
     hooks_dir = Path(".claude/hooks")
     registered = set(re.findall(r"hooks/([\w.-]+\.sh)", settings.read_text(encoding="utf-8")))
+    dispatcher = hooks_dir / "pre-tool-dispatch.sh"
+    if "pre-tool-dispatch.sh" in registered and dispatcher.is_file():
+        for line in dispatcher.read_text(encoding="utf-8").splitlines():
+            m = re.match(r'\s*(?:files|hooks|[A-Za-z|]+\)\s+hooks)="([^"]+)"', line)
+            if not m:
+                continue
+            for token in m.group(1).split():
+                if not token.startswith("$"):
+                    registered.add(f"{token}.sh")
     present = {p.name for p in hooks_dir.glob("*.sh")}
     problems = []
     for name in sorted(registered - present):
